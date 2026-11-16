@@ -1,0 +1,129 @@
+@font-face {
+  font-family: 'Archivo';
+  src: url('../fonts/Archivo.ttf') format('truetype');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Archivo';
+  src: url('../fonts/Archivo-Italic.ttf') format('truetype');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: italic;
+}
+
+:root {
+  --red: #e6261c;
+  --red-deep: #b5170f;
+  --cream: #ece4d4;
+  --cream-dim: rgba(236, 228, 212, .55);
+  --ink: #0b0a0a;
+  --ink-2: #151312;
+  --line: rgba(236, 228, 212, .38);
+  --font: 'Archivo', 'Arial Narrow', Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+/* ---------- Cromo (tarjeta del participante) ---------- */
+.cromo {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  background: var(--ink-2);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px rgba(236, 228, 212, .85), 0 10px 24px rgba(0, 0, 0, .55);
+}
+.cromo img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+/* Cromo sin imagen: arco rojo + iniciales, en la línea del cartel de ILLY */
+.cromo .ph {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 50% 108%, var(--red) 0 46%, rgba(230, 38, 28, .0) 62%),
+    var(--ink-2);
+  display: grid; place-items: center;
+}
+.cromo .ph span {
+  font-family: var(--font);
+  font-style: italic;
+  font-weight: 900;
+  font-stretch: 125%;
+  color: var(--cream);
+  font-size: 2.1em;
+  letter-spacing: -.03em;
+  transform: translateY(-12%);
+  text-shadow: 0 2px 0 rgba(0,0,0,.35);
+}
+.cromo .ph::after {
+  content: '✶';
+  position: absolute; top: 7%; left: 50%;
+  transform: translateX(-50%);
+  color: var(--cream);
+  font-size: .8em;
+  opacity: .8;
+}
+.cromo .grain {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .88  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  mix-blend-mode: overlay;
+  opacity: .35;
+}
+
+/* Cromo vacío (aún sin rival definido) */
+.cromo.empty {
+  background: rgba(236, 228, 212, .03);
+  box-shadow: inset 0 0 0 2px rgba(236, 228, 212, .22);
+  display: grid; place-items: center;
+}
+.cromo.empty::after {
+  content: '✶';
+  color: rgba(236, 228, 212, .25);
+  font-size: 1.2em;
+}
+
+/* ---------- Cromo roto ---------- */
+.torn {
+  position: relative;
+  aspect-ratio: 3 / 4;
+}
+.torn .piece {
+  position: absolute; inset: 0;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .65));
+}
+.torn .piece .clip { position: absolute; inset: 0; }
+/* papel blanco con fibras que asoma por el borde rasgado */
+.torn .piece .paper {
+  position: absolute; inset: 0;
+  border-radius: 6px;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='1.4 .25' numOctaves='2'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .44  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
+    #efe7d6;
+  transition: filter .9s ease;
+  filter: brightness(.62);
+}
+.torn .piece .cromo {
+  width: 100%; height: 100%;
+  box-shadow: none;
+}
+.torn .piece .cromo img,
+.torn .piece .cromo .ph {
+  filter: grayscale(1) brightness(.5) contrast(1.1);
+  transition: filter .9s ease;
+}
+.torn .pa { transform: translate(-4%, -3%) rotate(-5deg); }
+.torn .pb { transform: translate(4%, 5%) rotate(4deg); }
+
+/* recién cortado: todavía a color y con las mitades juntas */
+.torn.fresh .pa, .torn.fresh .pb { transform: none; }
+.torn.fresh .piece .cromo img,
+.torn.fresh .piece .cromo .ph,
+.torn.fresh .piece .paper { filter: none; }

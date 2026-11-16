@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cruce · Pantalla</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/pantalla.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="rough" x="-2%" y="-2%" width="104%" height="104%">
+      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="7" result="t"/>
+      <feDisplacementMap in="SourceGraphic" in2="t" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
+  <div id="stage">
+    <div class="poster">
+      <div class="glow" id="glow"></div>
+
+      <div class="ticker" id="ticker"><div class="track" id="tickerTrack"></div></div>
+
+      <header>
+        <h1 id="title"><span></span></h1>
+        <div class="lines">
+          <div class="side l"><i></i><span id="ml"></span></div>
+          <div class="status" id="status"></div>
+          <div class="side r"><i></i><span id="mr"></span></div>
+        </div>
+      </header>
+
+      <svg id="wires" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+      <div id="labels"></div>
+      <div id="slots"></div>
+
+      <footer>
+        <span id="bl"></span>
+        <span id="bc"></span>
+        <span id="br"></span>
+      </footer>
+
+      <div class="frame"></div>
+      <div class="grain-all"></div>
+    </div>
+    <div id="fx"></div>
+  </div>
+
+  <div id="hint">Haz clic para activar el sonido · tecla <b>F</b> = pantalla completa</div>
+
+  <script src="js/core.js"></script>
+  <script src="js/cards.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/pantalla.js"></script>
+</body>
+</html>

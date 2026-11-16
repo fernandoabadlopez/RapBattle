@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cruce · Editor</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><b>CRUCE</b><span>✶</span><em>Editor</em></div>
+    <div class="actions">
+      <button class="btn primary" id="openScreen">Abrir pantalla ↗</button>
+      <button class="btn" id="exportBtn">Exportar copia</button>
+      <label class="btn" for="importFile">Importar copia</label>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button class="btn danger" id="resetResults">Reiniciar resultados</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Columna 1: torneo -->
+    <section class="panel" id="torneo">
+      <h2>Torneo</h2>
+
+      <div class="field">
+        <span class="lbl">Participantes</span>
+        <div class="seg" id="sizeSeg"></div>
+        <p class="help" id="sizeHelp"></p>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="f-promo">Promotores · franja deslizante (uno por línea)</label>
+        <textarea id="f-promo" data-info="promo" rows="4" placeholder="EMPIRE BARBER&#10;EPICENTRO VOL 2"></textarea>
+      </div>
+      <div class="field">
+        <label class="lbl" for="tickerSpeed">Velocidad de la franja <span id="speedVal"></span></label>
+        <input type="range" id="tickerSpeed" min="30" max="240" step="10">
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="f-title">Título</label>
+        <input id="f-title" data-info="title">
+      </div>
+      <div class="grid2">
+        <div class="field"><label class="lbl" for="f-ml">Bajo título izq.</label><input id="f-ml" data-info="ml"></div>
+        <div class="field"><label class="lbl" for="f-mr">Bajo título der.</label><input id="f-mr" data-info="mr"></div>
+        <div class="field"><label class="lbl" for="f-bl">Abajo izquierda</label><input id="f-bl" data-info="bl"></div>
+        <div class="field"><label class="lbl" for="f-br">Abajo derecha</label><input id="f-br" data-info="br"></div>
+      </div>
+      <div class="field">
+        <label class="lbl" for="f-bc">Abajo centro</label>
+        <textarea id="f-bc" data-info="bc" rows="2"></textarea>
+      </div>
+
+      <label class="check"><input type="checkbox" id="showNames"> Mostrar nombres bajo los cromos</label>
+      <label class="check"><input type="checkbox" id="sound"> Sonidos de los efectos (corte y espray)</label>
+    </section>
+
+    <!-- Columna 2: participantes -->
+    <section class="panel" id="participantes">
+      <div class="panel-head">
+        <h2>Participantes <span id="pCount"></span></h2>
+        <div class="tools">
+          <label class="btn small" for="bulkFiles">Cargar varios cromos</label>
+          <input type="file" id="bulkFiles" accept="image/*" multiple hidden>
+          <button class="btn small" id="shuffle">Sorteo aleatorio</button>
+        </div>
+      </div>
+      <p class="help">Arrastra una imagen encima de cada cromo o haz clic para elegirla. Las flechas cambian el orden del cuadro. Con "Cargar varios" se rellenan en orden los cromos vacíos y el nombre sale del archivo.</p>
+      <div id="pGrid"></div>
+    </section>
+
+    <!-- Columna 3: vista previa + cruces -->
+    <section class="panel" id="cruces">
+      <div class="preview">
+        <iframe id="preview" src="pantalla.html?preview=1" title="Vista previa de la pantalla"></iframe>
+      </div>
+      <h2>Cruces</h2>
+      <p class="help">Pulsa <b>GANA</b> en el ganador: en la pantalla el cromo del rival se corta y queda roto, y el ganador se pinta como un grafiti en la siguiente ronda.</p>
+      <div id="rounds"></div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/cards.js"></script>
+  <script src="js/editor.js"></script>
+</body>
+</html>
