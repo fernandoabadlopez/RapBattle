@@ -1038,7 +1038,8 @@
     wait(VS_T - 640).then(() => { if (alive()) Sound.shake(.62); });   // el bote, agitándose justo antes del VS
     await at(260);                      // la cortinilla empieza a retirarse: sale el rótulo de la ronda
     if (!alive()) return;
-    Sound.bell();                       // campana de combate
+    Sound.bell();                       // campana de combate…
+    Sound.dj();                         // …y, a la vez, el scratch de DJ
     sweep([plantilla], 420);
     for (const side of ['a', 'b']) {    // golpe de cada cromo al pegarse
       await at(SLAP[side] + D * .75);
@@ -1178,6 +1179,7 @@
     const q = s => showEl.querySelector(s);
     const cartel = q('.cartel'), papel = q('.papel');
     const back = { fill: 'backwards' };
+    Sound.dj();   // scratch de DJ al empezar el show (el mismo de las batallas, aquí sin campana)
     q('.rays').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1400, delay: 200, ...back });
     showEl.querySelectorAll('.row').forEach((row, i) => row.animate(
       [{ transform: `translateX(${i % 2 ? 340 : -340}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],

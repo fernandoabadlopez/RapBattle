@@ -24,6 +24,7 @@ const Sound = (() => {
     scratch: 'scratch.wav',
     golpe: 'golpe.wav',
     campana: 'campana.wav',
+    dj: 'scratch-dj.wav',
     bocina: 'bocina.wav',
     publico: 'publico.wav'
   };
@@ -233,6 +234,8 @@ const Sound = (() => {
     scratch() { sample('scratch', { gain: .8 }) || synthWhoosh(); },
     // campana de combate al presentar una batalla
     bell() { sample('campana', { gain: .9 }) || synthBell(); },
+    // scratch de DJ que acompaña a la campana al empezar una batalla
+    dj() { sample('dj', { gain: .85 }); },
     // bocina y público, con el campeón
     horn() { sample('bocina', { gain: .8 }); },
     crowd() { sample('publico', { gain: .6 }); }
@@ -268,7 +271,7 @@ const Sound = (() => {
     set enabled(v) { enabled = !!v; },
     get enabled() { return enabled; },
     get unlocked() { return running(); },
-    get loaded() { return Object.keys(buffers).length; }   // cuántas muestras hay cargadas (de 13)
+    get loaded() { return Object.keys(buffers).length; }   // cuántas muestras hay cargadas (de 14)
   };
   for (const name of Object.keys(PLAY)) api[name] = (...args) => fire(name, args);
   return api;

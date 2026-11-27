@@ -20,6 +20,9 @@ campana.wav                G39-09-Boxing Fight Bell           craigsmith        
 bocina.wav                 DJ Airhorn                         neopolitansixth   https://freesound.org/people/neopolitansixth/sounds/547020/
 publico.wav                small crowd cheering               HowardV           https://freesound.org/people/HowardV/sounds/264377/
 
+Aportado por el organizador (no viene de Freesound):
+scratch-dj.wav             vjgalaxy-dj-scratch-02-564813.mp3  VJGalaxy          (por el nombre del archivo parece de Pixabay; licencia sin verificar)
+
 Descargados también, pero sin usar por ahora (están solo en originales/):
 celo-despegar-largo.mp3    Peeling and Ripping Off Tape       Jarebear1223      https://freesound.org/people/Jarebear1223/sounds/618541/
 scratch-largo.mp3          record_scratch                     simkiott          https://freesound.org/people/simkiott/sounds/43404/
