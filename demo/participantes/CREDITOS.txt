@@ -1,0 +1,42 @@
+FOTOS DE LA DEMO
+================
+
+Las 32 fotos de esta carpeta son fotos de stock de Pexels (https://www.pexels.com), bajo la licencia
+de Pexels: uso gratuito, sin obligacion de citar al autor. Estan recortadas a 600x800.
+Los nombres de los raperos son INVENTADOS para la demo; no corresponden a las personas de las fotos
+ni a participantes reales. Son solo para ensenar la pantalla llena: no usar en el evento real.
+
+Archivo                    Nombre de demo   Pagina de la foto
+------------------------------------------------------------------------------
+01-krono.jpg               KRONO            https://www.pexels.com/photo/30090046/
+02-la-zeta.jpg             LA ZETA          https://www.pexels.com/photo/18424685/
+03-drako.jpg               DRAKO            https://www.pexels.com/photo/38742466/
+04-vertigo.jpg             VÉRTIGO          https://www.pexels.com/photo/16739596/
+05-kaos.jpg                KAOS             https://www.pexels.com/photo/6310929/
+06-brasa.jpg               BRASA            https://www.pexels.com/photo/36484175/
+07-faro.jpg                FARO             https://www.pexels.com/photo/23174773/
+08-bruto.jpg               BRUTO            https://www.pexels.com/photo/27631544/
+09-ciclope.jpg             CÍCLOPE          https://www.pexels.com/photo/30316413/
+10-marea.jpg               MAREA            https://www.pexels.com/photo/8721970/
+11-lince.jpg               LINCE            https://www.pexels.com/photo/10301338/
+12-eco.jpg                 ECO              https://www.pexels.com/photo/3130073/
+13-neon.jpg                NEÓN             https://www.pexels.com/photo/18593737/
+14-nomada.jpg              NÓMADA           https://www.pexels.com/photo/41173028/
+15-grieta.jpg              GRIETA           https://www.pexels.com/photo/12768662/
+16-miura.jpg               MIURA            https://www.pexels.com/photo/7955070/
+17-ronin.jpg               RONIN            https://www.pexels.com/photo/27580956/
+18-tinta.jpg               TINTA            https://www.pexels.com/photo/5572084/
+19-oxido.jpg               ÓXIDO            https://www.pexels.com/photo/41210041/
+20-zarpa.jpg               ZARPA            https://www.pexels.com/photo/19382098/
+21-polvora.jpg             PÓLVORA          https://www.pexels.com/photo/15861484/
+22-ceniza.jpg              CENIZA           https://www.pexels.com/photo/29646361/
+23-talion.jpg              TALIÓN           https://www.pexels.com/photo/10918368/
+24-don-metrica.jpg         DON MÉTRICA      https://www.pexels.com/photo/32886451/
+25-sombra.jpg              SOMBRA           https://www.pexels.com/photo/14241847/
+26-la-furia.jpg            LA FURIA         https://www.pexels.com/photo/16262214/
+27-kairo.jpg               KAIRO            https://www.pexels.com/photo/18213641/
+28-plomo.jpg               PLOMO            https://www.pexels.com/photo/30036565/
+29-aspid.jpg               ÁSPID            https://www.pexels.com/photo/9350130/
+30-sin-freno.jpg           SIN FRENO        https://www.pexels.com/photo/10900048/
+31-doble-h.jpg             DOBLE H          https://www.pexels.com/photo/8112591/
+32-verbo.jpg               VERBO            https://www.pexels.com/photo/19230710/

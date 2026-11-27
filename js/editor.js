@@ -234,6 +234,35 @@
     toast(files.length ? `${placed} cromos cargados · ${files.length} no cabían (no quedan huecos)` : `${placed} cromos cargados`);
   });
 
+  /* Demo: rellena el cuadro con 32 raperos de ejemplo (fotos de stock y nombres inventados, en
+     demo/participantes/) para enseñar la pantalla llena. Solo cambia los participantes y borra los
+     resultados; los textos y ajustes del torneo se quedan como estén. */
+  $('#loadDemo').addEventListener('click', async () => {
+    const aviso = [
+      'Esto sustituye a los participantes actuales por 32 raperos de ejemplo (fotos de stock y nombres inventados) y borra los resultados. Los textos y ajustes del torneo no cambian.',
+      'Si quieres conservar lo que hay ahora, cancela y pulsa antes "Exportar copia".',
+      '¿Cargar la demo?'
+    ].join(String.fromCharCode(10, 10));
+    if (!confirm(aviso)) return;
+    try {
+      const r = await fetch('demo/participantes/demo.json', { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      const lista = (await r.json()).participantes;
+      if (!Array.isArray(lista) || !CB.SIZES.includes(lista.length)) throw new Error('lista');
+      CB.setSize(state, lista.length);
+      state.participants = lista.map(p => ({ id: CB.uid(), name: String(p.nombre).toUpperCase(), img: 'demo/participantes/' + p.foto }));
+      state.reserve = [];   // los participantes de antes no se guardan en la reserva
+      state.results = {};
+      state.show = null; state.vs = null; state.vsTurn = null;
+      renderAll();
+      commit({ now: true });
+      toast('Demo cargada: ' + lista.length + ' participantes');
+    } catch (e) {
+      console.error(e);
+      toast('No se pudo cargar la demo');
+    }
+  });
+
   $('#shuffle').addEventListener('click', () => {
     if (!confirmReset('¿Hacer un sorteo aleatorio del cuadro?')) return;
     const P = state.participants;

@@ -1,0 +1,133 @@
+{
+ "_nota": "Datos de DEMO: 32 raperos inventados con fotos de stock de Pexels. Los carga el boton 'Cargar demo' del editor. No son participantes reales.",
+ "participantes": [
+  {
+   "nombre": "KRONO",
+   "foto": "01-krono.jpg"
+  },
+  {
+   "nombre": "LA ZETA",
+   "foto": "02-la-zeta.jpg"
+  },
+  {
+   "nombre": "DRAKO",
+   "foto": "03-drako.jpg"
+  },
+  {
+   "nombre": "VÉRTIGO",
+   "foto": "04-vertigo.jpg"
+  },
+  {
+   "nombre": "KAOS",
+   "foto": "05-kaos.jpg"
+  },
+  {
+   "nombre": "BRASA",
+   "foto": "06-brasa.jpg"
+  },
+  {
+   "nombre": "FARO",
+   "foto": "07-faro.jpg"
+  },
+  {
+   "nombre": "BRUTO",
+   "foto": "08-bruto.jpg"
+  },
+  {
+   "nombre": "CÍCLOPE",
+   "foto": "09-ciclope.jpg"
+  },
+  {
+   "nombre": "MAREA",
+   "foto": "10-marea.jpg"
+  },
+  {
+   "nombre": "LINCE",
+   "foto": "11-lince.jpg"
+  },
+  {
+   "nombre": "ECO",
+   "foto": "12-eco.jpg"
+  },
+  {
+   "nombre": "NEÓN",
+   "foto": "13-neon.jpg"
+  },
+  {
+   "nombre": "NÓMADA",
+   "foto": "14-nomada.jpg"
+  },
+  {
+   "nombre": "GRIETA",
+   "foto": "15-grieta.jpg"
+  },
+  {
+   "nombre": "MIURA",
+   "foto": "16-miura.jpg"
+  },
+  {
+   "nombre": "RONIN",
+   "foto": "17-ronin.jpg"
+  },
+  {
+   "nombre": "TINTA",
+   "foto": "18-tinta.jpg"
+  },
+  {
+   "nombre": "ÓXIDO",
+   "foto": "19-oxido.jpg"
+  },
+  {
+   "nombre": "ZARPA",
+   "foto": "20-zarpa.jpg"
+  },
+  {
+   "nombre": "PÓLVORA",
+   "foto": "21-polvora.jpg"
+  },
+  {
+   "nombre": "CENIZA",
+   "foto": "22-ceniza.jpg"
+  },
+  {
+   "nombre": "TALIÓN",
+   "foto": "23-talion.jpg"
+  },
+  {
+   "nombre": "DON MÉTRICA",
+   "foto": "24-don-metrica.jpg"
+  },
+  {
+   "nombre": "SOMBRA",
+   "foto": "25-sombra.jpg"
+  },
+  {
+   "nombre": "LA FURIA",
+   "foto": "26-la-furia.jpg"
+  },
+  {
+   "nombre": "KAIRO",
+   "foto": "27-kairo.jpg"
+  },
+  {
+   "nombre": "PLOMO",
+   "foto": "28-plomo.jpg"
+  },
+  {
+   "nombre": "ÁSPID",
+   "foto": "29-aspid.jpg"
+  },
+  {
+   "nombre": "SIN FRENO",
+   "foto": "30-sin-freno.jpg"
+  },
+  {
+   "nombre": "DOBLE H",
+   "foto": "31-doble-h.jpg"
+  },
+  {
+   "nombre": "VERBO",
+   "foto": "32-verbo.jpg"
+  }
+ ]
+}
