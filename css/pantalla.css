@@ -368,10 +368,14 @@ footer #bc {
 
 /* ---------- Efectos ---------- */
 #fx { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+/* Oscurecido alrededor del cromo que se corta. Es mucho mayor que el cartel (3000px por cada lado):
+   así, con la cámara acercada, su borde nunca asoma dentro de la pantalla. --fx / --fy = centro del
+   cromo; --dz = zoom de la cámara, para que el claro se vea del mismo tamaño en pantalla. */
 .dim {
-  position: absolute; inset: 0;
-  background: radial-gradient(ellipse at var(--fx, 50%) var(--fy, 50%), rgba(0, 0, 0, .25) 0%, rgba(0, 0, 0, .72) 60%);
-  box-shadow: 0 0 0 4000px rgba(0, 0, 0, .72);   /* el oscurecido sigue fuera del cartel */
+  position: absolute; inset: -3000px;
+  background: radial-gradient(ellipse calc(1300px / var(--dz, 1)) calc(780px / var(--dz, 1))
+    at calc(var(--fx, 960px) + 3000px) calc(var(--fy, 540px) + 3000px),
+    rgba(0, 0, 0, .25) 0%, rgba(0, 0, 0, .72) 60%);
 }
 
 /* Cromo levantado para el corte */

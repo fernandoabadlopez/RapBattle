@@ -465,11 +465,12 @@
     return e;
   }
 
+  // Temblor. Mueve con `translate` (no con `transform`) para sumarse al zoom de la cámara sin deshacerlo.
   function shake(power = 7, ms = 300) {
     const frames = [];
     for (let i = 0; i <= 8; i++) {
       const k = (1 - i / 8) * power;
-      frames.push({ transform: i === 8 ? 'none' : `translate(${rand(-k, k).toFixed(1)}px, ${rand(-k, k).toFixed(1)}px)` });
+      frames.push({ translate: i === 8 ? '0px 0px' : `${rand(-k, k).toFixed(1)}px ${rand(-k, k).toFixed(1)}px` });
     }
     poster.animate(frames, { duration: ms });
     fx.animate(frames, { duration: ms });
@@ -507,7 +508,8 @@
   }
 
   /* ---------- Efecto 1: el corte del perdedor ---------- */
-  async function cutEffect(st, key, onLanded) {
+  // zoom = cuánto está acercada la cámara (1 = vista completa)
+  async function cutEffect(st, key, onLanded, zoom = 1) {
     const g = geo.slots[key];
     const id = CB.entrant(st, g.r, g.s);
     const p = id && CB.person(st, id);
@@ -516,17 +518,21 @@
     const cardEl = slotEl.querySelector('.cromo');
     const r = g.card;
 
-    // el cromo se levanta a un tamaño que se vea bien
-    const TW = r.w < 200 ? 260 : Math.min(r.w * 1.15, 340);
+    // el cromo se levanta a un tamaño que se vea bien. Con la cámara acercada ya se ve grande:
+    // se levanta lo justo (el mismo tamaño en pantalla que antes) y se queda centrado en su hueco
+    const want = r.w < 200 ? 260 : Math.min(r.w * 1.15, 340);
+    const TW = Math.max(r.w * 1.15, want / zoom);
     const TH = TW / 0.75;
     const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-    const X = clamp(cx - TW / 2, 50, W - 70 - TW), Y = clamp(cy - TH / 2, 110, H - 140 - TH);
+    const X = zoom > 1 ? cx - TW / 2 : clamp(cx - TW / 2, 50, W - 70 - TW);
+    const Y = zoom > 1 ? cy - TH / 2 : clamp(cy - TH / 2, 110, H - 140 - TH);
     const sc = TW / 260;
     const home = `translate(${cx - (X + TW / 2)}px, ${cy - (Y + TH / 2)}px) scale(${r.w / TW})`;
 
     const dim = el('dim');
     dim.style.setProperty('--fx', X + TW / 2 + 'px');
     dim.style.setProperty('--fy', Y + TH / 2 + 'px');
+    dim.style.setProperty('--dz', zoom);
     dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, fill: 'forwards' });
 
     const lift = el('lift');
@@ -1242,6 +1248,41 @@
     if (entered) await entered;
   }
 
+  /* ---------- Cámara: acercarse a un cruce ----------
+     Al marcar un ganador, el cuadro se acerca al cruce para que se vea bien a quién se elimina y
+     quién pasa de ronda; al terminar vuelve a la vista completa. Se mueven a la vez el cuadro y la
+     capa de efectos (la franja de patrocinadores se queda quieta). */
+  const CAM_REST = { x: 0, y: 0, s: 1 };
+  let cam = CAM_REST, camAnims = [];
+  const camCss = c => `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px) scale(${c.s.toFixed(4)})`;
+  // deja la cámara en un encuadre, sin animación
+  function camSet(c) {
+    camAnims.forEach(a => a.cancel());
+    camAnims = [];
+    cam = c;
+    for (const e of [poster, fx]) e.style.transform = c === CAM_REST ? '' : camCss(c);
+  }
+  // lleva la cámara a un encuadre en `ms` milisegundos
+  async function camTo(c, ms) {
+    const from = camCss(cam);
+    camSet(c);   // el encuadre final queda puesto; la animación corre por encima hasta llegar a él
+    camAnims = [poster, fx].map(e => e.animate([{ transform: from }, { transform: camCss(c) }],
+      { duration: ms, easing: 'cubic-bezier(.65, 0, .25, 1)' }));
+    await Promise.all(camAnims.map(a => a.finished.catch(() => {})));
+  }
+  // Encuadre para ver de cerca un cruce: sus dos cromos y el hueco de la ronda siguiente, centrados
+  // en la zona libre de la pantalla (por encima de la franja)
+  function matchFrame(r, m) {
+    const boxes = [r + '-' + 2 * m, r + '-' + (2 * m + 1), (r + 1) + '-' + m].map(key => geo.slots[key]).filter(Boolean);
+    if (!boxes.length) return CAM_REST;
+    const x0 = Math.min(...boxes.map(g => g.x)), x1 = Math.max(...boxes.map(g => g.x + g.w));
+    const y0 = Math.min(...boxes.map(g => g.y)), y1 = Math.max(...boxes.map(g => g.y + (g.h || g.card.h)));
+    const viewH = H - 76;   // sin la franja de abajo
+    const s = clamp(Math.min(W * .6 / (x1 - x0), viewH * .68 / (y1 - y0)), 1.25, 2.5);
+    // (el cuadro escala desde su centro) el centro del cruce va al centro de la zona libre
+    return { s, x: -s * ((x0 + x1) / 2 - W / 2), y: viewH / 2 - H / 2 - s * ((y0 + y1) / 2 - H / 2) };
+  }
+
   /* ---------- Secuencia al marcar un ganador ---------- */
   async function playEvent(st, ev) {
     const { r, m, w } = ev;
@@ -1254,12 +1295,24 @@
     delete pre.results[CB.rkey(r, m)];
     render(pre);
     await wait(200);
-    await cutEffect(pre, loseKey, () => {
-      render(st, { faceDown: targetKey, drawWire: r + '-' + winS });
-      sprayStrike(loseKey);
-    });
-    await wait(650);
-    await flip(targetKey);
+    try {
+      // la cámara se acerca al cruce…
+      const frame = matchFrame(r, m);
+      Sound.whoosh();
+      await camTo(frame, 750);
+      // …se ve de cerca el corte del eliminado y cómo el ganador pasa a la ronda siguiente…
+      await cutEffect(pre, loseKey, () => {
+        render(st, { faceDown: targetKey, drawWire: r + '-' + winS });
+        sprayStrike(loseKey);
+      }, frame.s);
+      await wait(650);
+      await flip(targetKey);
+      await wait(900);
+      // …y vuelve a la vista completa del cuadro
+      await camTo(CAM_REST, 800);
+    } finally {
+      camSet(CAM_REST);   // pase lo que pase, el cuadro no se queda ampliado
+    }
     if (r + 1 === k) {
       const p = CB.person(st, CB.champion(st));
       if (p) { await wait(500); await celebrate(p); }
