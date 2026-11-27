@@ -81,6 +81,12 @@
   async function checkHz() {
     const f = await measureHz();
     if (!f || f === hz) return;
+    // Un equipo cargado (un cambio de escena, el título pintándose) puede ir un rato a la mitad o a un
+    // tercio de fotogramas, muy regular: eso NO es otra pantalla y no debe tocar nada. Y si de verdad lo
+    // fuera, con la frecuencia que ya hay los pasos siguen cayendo en píxeles enteros. Así que nunca se
+    // baja a una frecuencia que divida a la actual (60 → 30, 120 → 60…).
+    const ratio = hz / f;
+    if (f < hz && Math.abs(ratio - Math.round(ratio)) < .06) return;
     // una sola medida no basta para cambiar: tiene que repetirse (así un mal rato del equipo no la mueve)
     if (f !== await measureHz()) return;
     hz = f;
@@ -306,35 +312,86 @@
     { file: 'VIRU.png',           name: 'Virú', tall: true },
     { file: 'giga109.png',        name: 'giga109' },
   ];
-  // precarga: hay que conocer el ancho real de los logos antes de medir la cinta
-  const logosReady = Promise.all(SPONSORS.map(s => new Promise(res => {
-    const img = new Image(); img.onload = img.onerror = res; img.src = LOGO_DIR + s.file;
-  })));
-  let tickerKey = '';
-  async function renderTicker(st) {
+  // Precarga. De cada logo se guarda su tamaño real: con él, cada <img> reserva su hueco exacto desde
+  // el primer momento (atributos width/height) y la cinta mide lo mismo esté o no pintada ya la
+  // imagen. Se guarda también la propia imagen, para que el navegador la tenga siempre a mano.
+  let logosLoaded = false;
+  Promise.all(SPONSORS.map(s => new Promise(res => {
+    const img = new Image();
+    img.onload = () => { s.w = img.naturalWidth; s.h = img.naturalHeight; s.img = img; res(); };
+    img.onerror = res;
+    img.src = LOGO_DIR + s.file;
+  }))).then(() => { logosLoaded = true; if (lastState) renderTicker(lastState); });
+
+  /* La cinta son dos grupos idénticos de logos, uno tras otro, que se desplazan justo lo que mide un
+     grupo y vuelven a empezar. Para que no se descoloque nunca:
+       · A los grupos NO se les fija el ancho: miden lo que miden sus logos (más un pelo de relleno al
+         final). Así un logo no puede pisar a otro, pase lo que pase con las medidas. (Una versión
+         anterior fijaba el ancho y, si se medía en mal momento, un grupo se montaba sobre el otro.)
+       · Los logos se crean una sola vez. Cambiar de velocidad, de tamaño de ventana o de pantalla solo
+         reajusta el tiempo de la animación; únicamente se añaden o quitan logos al final si hace falta
+         otro número de repeticiones para llenar el ancho.
+       · Al reajustar, la cinta sigue desde donde iba, sin salto.
+       · Un vigilante reajusta el tiempo solo si el ancho real de un grupo llegara a cambiar. */
+  let tickerKey = '', tickerSig = '', tickerSpeed = 0, tickerWatch = null;
+  // ancho que ocupa un logo con sus márgenes, sacado de sus medidas de estilo (px del escenario): no
+  // depende de la escala de la ventana ni de animaciones en marcha
+  const boxW = el => { const cs = getComputedStyle(el); return parseFloat(cs.width) + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight); };
+  function renderTicker(st) {
     lastState = st;
+    if (!logosLoaded) return;                       // se monta en cuanto estén los logos
+    const track = $('#tickerTrack'), list = SPONSORS.filter(s => s.w && s.h);
     // El control "Velocidad de la franja" del editor (30–240) marca el ritmo; la velocidad real
     // en px/s es el 65 % de ese valor, para que la cinta pase tranquila. Se ajusta a la velocidad
     // "limpia" más cercana (píxeles enteros por fotograma en esta pantalla) para que no vibre.
     const speed = cleanSpeed((st.tickerSpeed || 90) * .65);
     const width = Math.max(W, $('#ticker').offsetWidth);
-    const key = '#' + speed.toFixed(3) + '@' + width + '@' + scale;
+    const key = [speed.toFixed(3), width, scale, window.devicePixelRatio || 1, list.length].join('@');
     if (key === tickerKey) return;
+    tickerSpeed = speed;
+    if (!list.length) { track.innerHTML = ''; tickerKey = key; return; }
+    const unit = list.map(s =>
+      `<img class="tl${s.tall ? ' tall' : ''}${s.wide ? ' wide' : ''}" src="${LOGO_DIR + s.file}" alt="${esc(s.name)}" width="${s.w}" height="${s.h}">`).join('');
+    if (track.children.length !== 2) track.innerHTML = `<div class="group">${unit}</div><div class="group">${unit}</div>`;
+    const g = track.firstElementChild, n = list.length;
+    let unitW = 0;                                  // lo que mide una tanda de logos
+    for (let i = 0; i < n; i++) unitW += boxW(g.children[i]);
+    if (!(unitW > 0)) return;                       // cinta oculta: aún sin medidas (se reintenta en la próxima llamada)
+    // las tandas justas para llenar el ancho: se añaden o se quitan por el final, sin tocar las que hay
+    const reps = Math.max(1, Math.ceil(width / unitW));
+    for (const grp of track.children) {
+      const have = Math.round(grp.children.length / n);
+      if (have < reps) grp.insertAdjacentHTML('beforeend', unit.repeat(reps - have));
+      for (let i = grp.children.length; i > reps * n; i--) grp.lastElementChild.remove();
+    }
     tickerKey = key;
-    await logosReady;
-    if (key !== tickerKey) return;
-    const track = $('#tickerTrack');
-    const unit = SPONSORS.map(s =>
-      `<img class="tl${s.tall ? ' tall' : ''}${s.wide ? ' wide' : ''}" src="${LOGO_DIR + s.file}" alt="${esc(s.name)}">`).join('');
-    track.innerHTML = `<div class="group">${unit}</div>`;
-    const g = track.firstElementChild;
-    const reps = Math.max(1, Math.ceil(width / Math.max(1, g.offsetWidth)));
-    g.innerHTML = unit.repeat(reps);
-    // el grupo mide un número entero de píxeles de pantalla: al dar la vuelta sigue en píxeles enteros
-    const gw = cleanWidth(g.getBoundingClientRect().width / scale);
-    g.style.width = gw + 'px';
-    track.innerHTML = g.outerHTML + g.outerHTML;
-    track.style.animationDuration = (gw / speed).toFixed(4) + 's';
+    syncTicker();
+    if (!tickerWatch && 'ResizeObserver' in window) {
+      tickerWatch = new ResizeObserver(() => syncTicker());
+      tickerWatch.observe(g);
+    }
+  }
+  // Ajusta el tiempo de la animación al ancho real del grupo y a la velocidad, sin tocar los logos
+  function syncTicker() {
+    const track = $('#tickerTrack'), g = track.firstElementChild;
+    if (!g || !g.firstElementChild || !tickerSpeed) return;
+    let natural = 0;
+    for (const im of g.children) natural += boxW(im);
+    if (!(natural > 0)) return;
+    // un pelo de relleno al final: el grupo mide píxeles enteros de pantalla y la vuelta cae limpia
+    const gw = cleanWidth(natural), pad = gw - natural, dur = gw / tickerSpeed;
+    const sig = gw.toFixed(3) + '|' + dur.toFixed(4) + '|' + hz;
+    if (sig === tickerSig) return;
+    tickerSig = sig;
+    const at = -new DOMMatrix(getComputedStyle(track).transform).m41 || 0;   // por dónde va ahora (px del escenario)
+    for (const grp of track.children) grp.style.paddingRight = pad.toFixed(4) + 'px';
+    track.style.animationDuration = dur.toFixed(4) + 's';
+    // sigue desde donde iba, y en un fotograma exacto (para que los pasos sigan cayendo en píxeles enteros)
+    const anim = track.getAnimations().find(a => a.animationName === 'tick');
+    if (anim) {
+      const frame = 1000 / hz;
+      anim.currentTime = Math.round(((at % gw + gw) % gw) / tickerSpeed * 1000 / frame) * frame;
+    }
   }
 
   /* Encaja cada nombre en su hueco: si no cabe, encoge la letra en una línea o,
@@ -976,7 +1033,9 @@
       const g = track.firstElementChild;
       g.innerHTML = unit.repeat(Math.max(1, Math.ceil(RW / Math.max(1, g.offsetWidth))));
       const gw = cleanWidth(g.offsetWidth + 1, COS);
-      g.style.width = gw + 'px';
+      // ancho MÍNIMO, no fijo: si el texto llegara a medir más (p. ej. otra letra al cargar), el grupo
+      // crece y nunca se monta sobre el siguiente
+      g.style.minWidth = gw + 'px';
       const speed = cleanSpeed([64, 96, 52, 82][i % 4], COS);             // px por segundo, distinto en cada fila
       const dur = Math.max(1, gw / speed);
       track.innerHTML = g.outerHTML + g.outerHTML;
