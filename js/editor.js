@@ -435,6 +435,14 @@
     }
   }
 
+  /* ---------- Sonido ----------
+     La pantalla no puede sonar hasta que alguien hace clic en ella (y lo pierde cada vez que se
+     recarga). Para que los sonidos salgan siempre, cuando ella no puede los reproduce esta página:
+     aquí cualquier clic o tecla deja el audio desbloqueado. Ver js/sound.js. */
+  Sound.listenRelay();
+  addEventListener('pointerdown', () => Sound.unlock(), true);
+  addEventListener('keydown', () => Sound.unlock(), true);
+
   /* ---------- Barra superior ---------- */
   $('#openScreen').addEventListener('click', () => {
     window.open('pantalla.html', 'cruce-pantalla', 'popup=yes,width=1280,height=720');

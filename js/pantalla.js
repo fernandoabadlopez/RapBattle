@@ -822,7 +822,8 @@
     box.querySelector('.label').animate([{ transform: 'scale(2)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: 300, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'both' });
     box.querySelector('.card').animate([{ transform: 'translateX(-50%) translateY(80px) scale(.7)', opacity: 0 }, { transform: 'translateX(-50%)', opacity: 1 }], { duration: 700, delay: 150, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'both' });
     box.querySelector('.nm').animate([{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: 700, fill: 'both' });
-    setTimeout(() => Sound.thud(), 450);
+    Sound.horn();
+    setTimeout(() => { Sound.thud(); Sound.crowd(); }, 450);
     setTimeout(() => {
       const ring = [];
       for (let i = 0; i < 40; i++) {
@@ -1028,8 +1029,10 @@
     [...qa('.garabato'), q('.firma')].forEach((g, i) => g.animate([{ opacity: 0 }, { opacity: 1 }],
       { duration: 450, delay: SIGN.b + 350 + i * 120, ...back }));
 
+    wait(VS_T - 640).then(() => { if (alive()) Sound.shake(.62); });   // el bote, agitándose justo antes del VS
     await at(260);                      // la cortinilla empieza a retirarse: sale el rótulo de la ronda
     if (!alive()) return;
+    Sound.bell();                       // campana de combate
     sweep([plantilla], 420);
     for (const side of ['a', 'b']) {    // golpe de cada cromo al pegarse
       await at(SLAP[side] + D * .75);
@@ -1086,7 +1089,7 @@
         { visibility: 'visible', translate: '0 -9px', rotate: `${s * 12}deg`, scale: '1.14', opacity: 1, offset: .2, easing: 'cubic-bezier(.5, 0, .9, .6)' },
         { visibility: 'visible', translate: `${s * 36}px 620px`, rotate: `${s * 110}deg`, scale: '1', opacity: 0 }
       ], { duration: 760, delay: i * GAP, fill: 'backwards' });
-      wait(i * GAP).then(() => Sound.snip());
+      wait(i * GAP).then(() => Sound.peel());
     });
     const T = tapes.length * GAP + 120;           // el cromo espera a que suelten los celos
     pg.animate([
@@ -1117,7 +1120,7 @@
     [...pg.querySelectorAll('i')].forEach((t, i) => {
       t.animate([{ opacity: 0, scale: '1.6' }, { opacity: 1, scale: '1' }],
         { duration: 130, delay: 250 + i * 60, easing: 'ease-out', fill: 'backwards' });
-      wait(250 + i * 60).then(() => Sound.snip());
+      wait(250 + i * 60).then(() => Sound.stick());
     });
     await wait(250 + 4 * 60 + 150);
   }
@@ -1153,7 +1156,7 @@
     w.className = 'wipe' + (variant ? ' ' + variant : '');
     stage.insertBefore(w, $('#ticker'));
     const ease = 'cubic-bezier(.7, 0, .3, 1)', SK = 'skewX(-10deg)';
-    Sound.whoosh();
+    Sound.scratch();
     await w.animate([{ transform: `translateX(-112%) ${SK}` }, { transform: `translateX(0) ${SK}` }],
       { duration: 430, easing: ease, fill: 'forwards' }).finished;
     try { onCovered(); } catch (e) { console.error(e); }

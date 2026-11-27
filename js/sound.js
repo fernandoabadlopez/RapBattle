@@ -1,16 +1,61 @@
-/* Sonidos sintetizados (sin archivos): chasquido de tijera, rasgado de papel y golpe del sello */
+/* Sonidos de la pantalla.
+
+   QUÉ SUENA: grabaciones reales de dominio público (carpeta sonidos/, ver sonidos/CREDITOS.txt):
+   celo, tijera, papel rasgado, espray, golpe, scratch, campana, bocina y público. Si un archivo
+   no carga, suena en su lugar el sonido sintetizado de antes, así que nunca se queda mudo por eso.
+
+   PARA QUE SUENE SIEMPRE: el navegador no deja sonar a una página hasta que alguien hace clic en
+   ella, y eso se pierde cada vez que la pantalla se recarga. Por eso, cuando la pantalla no tiene
+   el audio desbloqueado, le pide al editor que reproduzca el sonido por ella (canal 'cruce-sonido').
+   El editor siempre lo tiene, porque es donde se pulsan los botones, y sale por los mismos altavoces. */
 const Sound = (() => {
-  let ctx = null;
+  let ctx = null, master = null;
   let enabled = true;
   let noiseBuf = null;
+  let role = 'pantalla';   // 'pantalla' = decide qué suena · 'editor' = reproduce lo que le pide la pantalla
 
+  /* ---------- Muestras ---------- */
+  const DIR = 'sonidos/';
+  const FILES = {
+    celo: 'celo.wav',
+    tijera1: 'tijera-1.wav', tijera2: 'tijera-2.wav', tijera3: 'tijera-3.wav', tijera4: 'tijera-4.wav',
+    rasgado: 'rasgado.wav',
+    espray: 'espray.wav', agitar: 'espray-agitar.wav',
+    scratch: 'scratch.wav',
+    golpe: 'golpe.wav',
+    campana: 'campana.wav',
+    bocina: 'bocina.wav',
+    publico: 'publico.wav'
+  };
+  const buffers = {};
+  // se descodifican al cargar la página, sin necesitar el audio desbloqueado
+  (function load() {
+    const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Off || !window.fetch) return;
+    let dec;
+    try { dec = new Off(1, 1, 44100); } catch (e) { return; }
+    for (const [name, file] of Object.entries(FILES)) {
+      fetch(DIR + file)
+        .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then(ab => new Promise((res, rej) => dec.decodeAudioData(ab, res, rej)))
+        .then(buf => { buffers[name] = buf; })
+        .catch(() => { /* sin archivo: ese sonido usará el sintetizado */ });
+    }
+  })();
+
+  /* ---------- Motor ---------- */
   function unlock() {
     try {
-      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-      if (ctx.state === 'suspended') ctx.resume();
+      if (!ctx) {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        master = ctx.createGain();
+        master.gain.value = 0.9;
+        master.connect(ctx.destination);
+      }
+      if (ctx.state !== 'running') ctx.resume().catch(() => {});
     } catch (e) { ctx = null; }
   }
-  const ready = () => enabled && ctx && ctx.state === 'running';
+  const running = () => !!ctx && ctx.state === 'running';
 
   function noise() {
     if (noiseBuf) return noiseBuf;
@@ -20,9 +65,31 @@ const Sound = (() => {
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     return noiseBuf;
   }
+  const rnd = (a, b) => a + Math.random() * (b - a);
 
-  function snip() {
-    if (!ready()) return;
+  // reproduce una muestra; devuelve false si no está cargada (y entonces toca el sintetizado)
+  function sample(name, { gain = 1, rate = 1, offset = 0, dur } = {}) {
+    const buf = buffers[name];
+    if (!buf) return false;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    const g = ctx.createGain();
+    g.gain.value = gain;
+    src.connect(g).connect(master);
+    const t = ctx.currentTime;
+    if (dur) {   // solo un trozo, con un fundido corto al final para que no chasquee
+      g.gain.setValueAtTime(gain, t + Math.max(0, dur - 0.06));
+      g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      src.start(t, offset, dur + 0.02);
+    } else {
+      src.start(t, offset);
+    }
+    return true;
+  }
+
+  /* ---------- Sintetizados (reserva) ---------- */
+  function synthSnip() {
     const t = ctx.currentTime;
     // roce metálico
     const n = ctx.createBufferSource(); n.buffer = noise();
@@ -31,7 +98,7 @@ const Sound = (() => {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(0.55, t + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-    n.connect(bp).connect(g).connect(ctx.destination);
+    n.connect(bp).connect(g).connect(master);
     n.start(t, Math.random() * 0.5); n.stop(t + 0.09);
     // "clic" de las hojas al cerrarse
     const o = ctx.createOscillator(); o.type = 'triangle';
@@ -41,12 +108,11 @@ const Sound = (() => {
     og.gain.setValueAtTime(0.0001, t + 0.05);
     og.gain.exponentialRampToValueAtTime(0.18, t + 0.053);
     og.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
-    o.connect(og).connect(ctx.destination);
+    o.connect(og).connect(master);
     o.start(t + 0.05); o.stop(t + 0.11);
   }
 
-  function rip() {
-    if (!ready()) return;
+  function synthRip() {
     const t = ctx.currentTime;
     const dur = 0.55;
     const n = ctx.createBufferSource(); n.buffer = noise();
@@ -61,34 +127,32 @@ const Sound = (() => {
       g.gain.setValueAtTime(0.15 + Math.random() * 0.6, tt);
     }
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05);
-    n.connect(bp).connect(g).connect(ctx.destination);
+    n.connect(bp).connect(g).connect(master);
     n.start(t); n.stop(t + dur + 0.1);
   }
 
-  function thud() {
-    if (!ready()) return;
+  // golpe grave; k = volumen (se usa entero como reserva y más bajo para dar cuerpo a la muestra)
+  function synthThud(k = 1) {
     const t = ctx.currentTime;
     const o = ctx.createOscillator(); o.type = 'sine';
     o.frequency.setValueAtTime(150, t);
     o.frequency.exponentialRampToValueAtTime(42, t + 0.3);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.9, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.9 * k, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
-    o.connect(g).connect(ctx.destination);
+    o.connect(g).connect(master);
     o.start(t); o.stop(t + 0.4);
     const n = ctx.createBufferSource(); n.buffer = noise();
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
     const ng = ctx.createGain();
-    ng.gain.setValueAtTime(0.5, t);
+    ng.gain.setValueAtTime(0.5 * k, t);
     ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-    n.connect(lp).connect(ng).connect(ctx.destination);
+    n.connect(lp).connect(ng).connect(master);
     n.start(t); n.stop(t + 0.15);
   }
 
-  // siseo de espray (sin bote a la vista, solo el sonido)
-  function spray(dur = 1) {
-    if (!ready()) return;
+  function synthSpray(dur) {
     const t = ctx.currentTime;
     const n = ctx.createBufferSource(); n.buffer = noise(); n.loop = true;
     const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2600;
@@ -100,12 +164,11 @@ const Sound = (() => {
     for (let i = 1; i < steps; i++) g.gain.setValueAtTime(0.2 + Math.random() * 0.16, t + i / 9);
     g.gain.setValueAtTime(0.26, t + dur);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.12);
-    n.connect(hp).connect(pk).connect(g).connect(ctx.destination);
+    n.connect(hp).connect(pk).connect(g).connect(master);
     n.start(t); n.stop(t + dur + 0.15);
   }
 
-  function whoosh() {
-    if (!ready()) return;
+  function synthWhoosh() {
     const t = ctx.currentTime;
     const n = ctx.createBufferSource(); n.buffer = noise();
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2;
@@ -115,14 +178,98 @@ const Sound = (() => {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(0.3, t + 0.25);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-    n.connect(bp).connect(g).connect(ctx.destination);
+    n.connect(bp).connect(g).connect(master);
     n.start(t); n.stop(t + 0.75);
   }
 
-  return {
-    unlock, snip, rip, thud, whoosh, spray,
+  // campana sencilla: dos parciales que se apagan
+  function synthBell() {
+    const t = ctx.currentTime;
+    for (const [f, k] of [[880, .5], [1318, .3], [2210, .15]]) {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(k, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+      o.connect(g).connect(master);
+      o.start(t); o.stop(t + 1.7);
+    }
+  }
+
+  /* ---------- Los sonidos ---------- */
+  const PLAY = {
+    // tijeretazo al cortar el cromo del eliminado (cuatro cortes distintos, al azar)
+    snip() { sample('tijera' + (1 + Math.floor(Math.random() * 4)), { gain: .95, rate: rnd(.94, 1.08) }) || synthSnip(); },
+    // el cromo se rasga
+    rip() { sample('rasgado', { gain: 1 }) || synthRip(); },
+    // golpe (un cartel o un cromo contra la pared, el campeón): la muestra da el chasquido y el grave, el cuerpo
+    thud() { if (sample('golpe', { gain: 1 })) synthThud(.55); else synthThud(1); },
+    // siseo de espray durante `dur` segundos: se repite el tramo central de la muestra lo que haga falta
+    spray(dur = 1) {
+      const buf = buffers.espray;
+      if (!buf) { synthSpray(dur); return; }
+      const t = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true; src.loopStart = 0.16; src.loopEnd = Math.min(0.6, buf.duration - 0.05);
+      src.playbackRate.value = rnd(.97, 1.04);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.8, t + 0.03);
+      g.gain.setValueAtTime(0.8, t + dur);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.14);
+      src.connect(g).connect(master);
+      src.start(t); src.stop(t + dur + 0.16);
+    },
+    // el bote de espray agitándose (la bolita), antes de pintar
+    shake(dur = .7) { sample('agitar', { gain: .9, offset: .05, dur }); },
+    // paso de carta / movimiento rápido
+    whoosh() { synthWhoosh(); },
+    // un celo que se despega
+    peel() { sample('celo', { gain: .9, rate: rnd(.9, 1.16) }) || synthSnip(); },
+    // un celo que se vuelve a pegar: un toque seco y corto
+    stick() { sample('golpe', { gain: .32, rate: rnd(1.7, 2.1) }) || synthSnip(); },
+    // scratch de vinilo en los cambios de escena
+    scratch() { sample('scratch', { gain: .8 }) || synthWhoosh(); },
+    // campana de combate al presentar una batalla
+    bell() { sample('campana', { gain: .9 }) || synthBell(); },
+    // bocina y público, con el campeón
+    horn() { sample('bocina', { gain: .8 }); },
+    crowd() { sample('publico', { gain: .6 }); }
+  };
+
+  /* ---------- Quién lo reproduce ---------- */
+  const relay = 'BroadcastChannel' in window ? new BroadcastChannel('cruce-sonido') : null;
+
+  function fire(name, args) {
+    if (!enabled) return;
+    if (!ctx) unlock();              // por si el navegador ya deja sonar sin clic
+    if (running()) { try { PLAY[name](...args); } catch (e) { console.error(e); } return; }
+    unlock();                        // se intenta reanudar para el siguiente
+    // esta página no puede sonar ahora mismo: que lo haga el editor
+    if (role === 'pantalla' && relay) relay.postMessage({ name, args });
+  }
+
+  // El editor llama a esto: reproduce los sonidos que la pantalla no puede dar
+  function listenRelay() {
+    role = 'editor';
+    if (!relay) return;
+    relay.onmessage = e => {
+      const m = e.data || {};
+      if (!PLAY[m.name]) return;
+      if (!ctx) unlock();
+      if (running()) { try { PLAY[m.name](...(m.args || [])); } catch (err) { console.error(err); } }
+      else unlock();
+    };
+  }
+
+  const api = {
+    unlock, listenRelay,
     set enabled(v) { enabled = !!v; },
     get enabled() { return enabled; },
-    get unlocked() { return !!ctx && ctx.state === 'running'; }
+    get unlocked() { return running(); },
+    get loaded() { return Object.keys(buffers).length; }   // cuántas muestras hay cargadas (de 13)
   };
+  for (const name of Object.keys(PLAY)) api[name] = (...args) => fire(name, args);
+  return api;
 })();

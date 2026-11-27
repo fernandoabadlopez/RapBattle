@@ -472,7 +472,9 @@ svg.tag path { fill: none; stroke: var(--red); stroke-linecap: round; stroke-lin
 @keyframes show-rays { to { transform: rotate(360deg); } }
 
 /* el nombre del artista pasando en filas (una palabra rellena, otra hueca), cada fila hacia un lado.
-   El bloque va un poco girado; layoutRows() le da el tamaño para cubrir la ventana. */
+   El bloque va un poco girado; layoutRows() le da el tamaño para cubrir la ventana.
+   Todos los shows usan la misma letra (Impact, estrecha y recta) y el mismo espaciado: el fondo
+   es idéntico en todos y solo cambia el nombre. */
 #show .rows {
   position: absolute; left: 960px; top: 540px;
   transform: translate(-50%, -50%) rotate(-5deg);
@@ -484,7 +486,12 @@ svg.tag path { fill: none; stroke: var(--red); stroke-linecap: round; stroke-lin
   will-change: transform;
 }
 #show .g { display: flex; flex: none; }
-#show .g span { flex: none; display: block; padding: 0 .15em; line-height: 200px; text-transform: uppercase; }
+#show .g span {
+  flex: none; display: block; padding: 0 .12em;
+  font: 400 190px/200px 'Cartel', Impact, var(--font);
+  letter-spacing: .01em;
+  text-transform: uppercase;
+}
 #show .g .s { color: rgba(230, 38, 28, .34); }
 #show .g .o { color: transparent; -webkit-text-stroke: 3px rgba(230, 38, 28, .62); }
 @keyframes show-row { to { transform: translateX(-50%); } }
@@ -531,16 +538,9 @@ svg.tag path { fill: none; stroke: var(--red); stroke-linecap: round; stroke-lin
 }
 @keyframes show-dot { 50% { opacity: .25; } }
 
-/* Tema 'noche' (casi todos los carteles): el nombre pasa en letra ancha y cursiva */
-#show.tema-noche .g span { font: italic 900 168px/200px var(--font); font-stretch: 125%; letter-spacing: -.03em; }
-/* Tema 'rojo' (SANTOS): letra estrecha de cartel y filas separadas por rayas */
-#show.tema-rojo .row { border-top: 3px solid rgba(230, 38, 28, .3); }
-#show.tema-rojo .g span { font: 400 190px/197px 'Cartel', Impact, var(--font); letter-spacing: .01em; padding: 0 .12em; }
-/* Carteles de tema 'noche' con el nombre en letra estrecha (nombres largos): el fondo usa esa misma letra,
-   recta (ELANTIALANTE, ANTÍDOTO VERBAL) o inclinada (WANTED ON BLOCK). Lo marca `letra` en CB.SHOWS. */
-#show.letra-estrecha .g span,
-#show.letra-estrecha-cursiva .g span { font: 400 190px/200px 'Cartel', Impact, var(--font); font-stretch: normal; letter-spacing: .01em; padding: 0 .12em; }
-#show.letra-estrecha-cursiva .g span { font-style: italic; }
+/* (Antes cada show cambiaba la letra de las filas según su cartel —ancha en cursiva, estrecha
+   inclinada, rayas entre filas…—. Ahora van todos igual; `tema` y `letra` de CB.SHOWS ya no
+   cambian nada en el fondo.) */
 
 /* Cortinilla del cambio de escena: una banda roja cruza la ventana (por debajo de la cinta) */
 .wipe {

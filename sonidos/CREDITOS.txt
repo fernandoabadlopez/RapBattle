@@ -1,0 +1,27 @@
+SONIDOS DE LA PANTALLA
+======================
+
+Todos vienen de Freesound.org y están publicados como Creative Commons 0 (dominio público):
+se pueden usar en el evento sin pagar ni citar a nadie. Aun así, aquí queda de dónde sale cada uno.
+
+Los archivos de esta carpeta (.wav) son recortes de las grabaciones originales, igualados de volumen.
+En originales/ están las grabaciones tal como se descargaron (la versión de escucha en MP3 de Freesound).
+
+Archivo(s)                 Original                           Autor             Página
+-------------------------  ---------------------------------  ----------------  ----------------------------------------------------------
+celo.wav                   Duct Tape Ripped Off               baidonovan        https://freesound.org/people/baidonovan/sounds/187338/
+tijera-1 … tijera-4.wav    Cutting paper with scissors        SoundsForHim      https://freesound.org/people/SoundsForHim/sounds/412862/
+rasgado.wav                TearingPaper11                     falcospizaetus    https://freesound.org/people/falcospizaetus/sounds/489968/
+espray.wav                 Aerosol Can Shake Open Spray       CapsLok           https://freesound.org/people/CapsLok/sounds/181266/
+espray-agitar.wav          (la misma grabación)               CapsLok           (la misma página)
+scratch.wav                Vinyl Scratch                      ChuckChuckGoof    https://freesound.org/people/ChuckChuckGoof/sounds/668909/
+golpe.wav                  Impact 2                           Daftrio           https://freesound.org/people/Daftrio/sounds/816738/
+campana.wav                G39-09-Boxing Fight Bell           craigsmith        https://freesound.org/people/craigsmith/sounds/438626/
+bocina.wav                 DJ Airhorn                         neopolitansixth   https://freesound.org/people/neopolitansixth/sounds/547020/
+publico.wav                small crowd cheering               HowardV           https://freesound.org/people/HowardV/sounds/264377/
+
+Descargados también, pero sin usar por ahora (están solo en originales/):
+celo-despegar-largo.mp3    Peeling and Ripping Off Tape       Jarebear1223      https://freesound.org/people/Jarebear1223/sounds/618541/
+scratch-largo.mp3          record_scratch                     simkiott          https://freesound.org/people/simkiott/sounds/43404/
+
+Dónde suena cada uno: ver la lista PLAY de js/sound.js.

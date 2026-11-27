@@ -9,13 +9,10 @@ const CB = (() => {
   /* Shows de los artistas que actúan entre batallas. Van fijos aquí (no se tocan el día del evento):
      cada uno sale como un botón en el editor y, al pulsarlo, la pantalla cambia el cuadro por su show.
      Los carteles están en shows_images/, con el nombre de cada artista.
-     tema = el estilo de su cartel, para que el fondo animado vaya a juego:
-       'noche' → cartel negro con arco rojo (casi todos)
-       'rojo'  → cartel de papel rojo con cajas negras y letra estrecha (SANTOS)
-     letra (solo en 'noche') = la del nombre en su cartel, que es la que pasa por el fondo:
-       sin poner          → ancha en cursiva (FEVAH, RAWEL…)
-       'estrecha'         → estrecha y recta, para nombres largos (ELANTIALANTE, ANTÍDOTO VERBAL)
-       'estrecha-cursiva' → estrecha e inclinada (WANTED ON BLOCK)
+     El fondo animado es el mismo en todos (el nombre pasando en filas, en Impact estrecha y recta);
+     solo cambia el nombre. `tema` y `letra` describen cómo es su cartel ('noche' = negro con arco
+     rojo, 'rojo' = papel rojo; letra del nombre ancha, 'estrecha' o 'estrecha-cursiva'), pero ya
+     no cambian nada en pantalla: antes el fondo imitaba la letra de cada cartel.
      Para añadir, quitar o reordenar shows basta con tocar esta lista. */
   const SHOWS = [
     { id: 'wanted-on-block', name: 'WANTED ON BLOCK', tema: 'noche', letra: 'estrecha-cursiva', img: 'shows_images/wanted-on-block.jpeg' },
