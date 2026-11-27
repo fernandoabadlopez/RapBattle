@@ -20,11 +20,25 @@ campana.wav                G39-09-Boxing Fight Bell           craigsmith        
 bocina.wav                 DJ Airhorn                         neopolitansixth   https://freesound.org/people/neopolitansixth/sounds/547020/
 publico.wav                small crowd cheering               HowardV           https://freesound.org/people/HowardV/sounds/264377/
 
+Botonera de efectos (teclas 1-9 y 0), también de Freesound y Creative Commons 0:
+pad-disparo.wav            A Glock handgun being shot 3x      seroutonin--deprived  https://freesound.org/s/855652/
+pad-cargar.wav             Pistol Cock                        ngphil22          https://freesound.org/people/ngphil22/sounds/233319/
+pad-ohh.wav                Crowd Ouch                         (usuario borrado) https://freesound.org/s/324897/
+pad-abucheo.wav            crowd booing                       HowardV           https://freesound.org/people/HowardV/sounds/264378/
+pad-rewind.wav             Vinyl rewind                       TasmanianPower    https://freesound.org/people/TasmanianPower/sounds/162493/
+pad-sirena.wav             Dub Siren                          Qvantor           https://freesound.org/people/Qvantor/sounds/882921/
+pad-explosion.wav          Explosion, Short, Impact, Fast     julianmateo_      https://freesound.org/people/julianmateo_/sounds/522695/
+pad-bajo.wav               bass drop                          reathance         https://freesound.org/people/reathance/sounds/503774/
+(la bocina, la ovación y la campana de la botonera son bocina.wav, publico.wav y campana.wav)
+
 Aportado por el organizador (no viene de Freesound):
 scratch-dj.wav             vjgalaxy-dj-scratch-02-564813.mp3  VJGalaxy          (por el nombre del archivo parece de Pixabay; licencia sin verificar)
 
 Descargados también, pero sin usar por ahora (están solo en originales/):
 celo-despegar-largo.mp3    Peeling and Ripping Off Tape       Jarebear1223      https://freesound.org/people/Jarebear1223/sounds/618541/
+pad-glock-1.mp3            Gunshot from glock                 mrrap4food        https://freesound.org/people/mrrap4food/sounds/618986/
+pad-ohh-grupo.mp3          Group Ooh 2                        CHallSmith        https://freesound.org/people/CHallSmith/sounds/870651/
+pad-sirena.mp3             Siren                              egomassive        https://freesound.org/people/egomassive/sounds/536773/
 scratch-largo.mp3          record_scratch                     simkiott          https://freesound.org/people/simkiott/sounds/43404/
 
 Dónde suena cada uno: ver la lista PLAY de js/sound.js.

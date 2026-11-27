@@ -8,15 +8,8 @@
   <link rel="stylesheet" href="css/pantalla.css">
 </head>
 <body>
-  <!-- Filtros del tachón de grafiti (nombre del eliminado): borde áspero de espray y nube -->
+  <!-- Filtros de la presentación de batalla (el tachón del eliminado ya no usa filtros) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <filter id="strike-rough" x="-5%" y="-40%" width="110%" height="180%">
-      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="5" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-    <filter id="strike-mist" x="-10%" y="-80%" width="120%" height="260%">
-      <feGaussianBlur stdDeviation="2.2"/>
-    </filter>
     <!-- Presentación de batalla (muro): borde ondulado del "VS" a espray -->
     <filter id="vs-rough" x="-10%" y="-10%" width="120%" height="120%">
       <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="3" seed="7" result="n"/>

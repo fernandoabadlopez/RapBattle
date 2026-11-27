@@ -79,7 +79,11 @@ main {
   padding: 16px 20px 28px;
   align-items: start;
 }
-#directo, #cruces, #prep { position: sticky; top: 76px; height: calc(100vh - 92px); min-width: 0; }
+#directo, #centro, #prep { position: sticky; top: 76px; height: calc(100vh - 92px); min-width: 0; }
+/* columna central: la botonera de efectos arriba (fija) y los cruces debajo, que son los que se desplazan */
+#centro { display: flex; flex-direction: column; gap: 12px; }
+#efectos { flex: none; padding: 10px 14px 12px; }
+#cruces { flex: 1; min-height: 0; }
 #directo { display: flex; flex-direction: column; gap: 12px; }
 #directo .preview { flex: none; margin-bottom: 0; }
 #directo .panel { padding: 12px 14px; }
@@ -114,7 +118,7 @@ main {
 /* pantallas estrechas: todo en una columna que se desplaza con la página */
 @media (max-width: 820px) {
   main { grid-template-columns: 1fr; padding: 12px 16px 24px; }
-  #directo, #cruces { position: static; height: auto; }
+  #directo, #centro { position: static; height: auto; }
   #cruces, #escenas { overflow: visible; }
 }
 .panel {
@@ -262,6 +266,38 @@ input[type=range] { width: 100%; accent-color: var(--red); }
 .scene.on { background: var(--red); border-color: var(--red); color: var(--ink); }
 .scene.on small { color: rgba(11, 10, 10, .8); }
 .scene.on .th { box-shadow: 0 0 0 2px var(--ink); }
+
+/* ---------- Botonera de efectos de sonido (teclas 1–9 y 0) ---------- */
+.pads-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.pads-head h2 { margin: 0; font-size: 18px; }
+.pads-hint { flex: 1; min-width: 0; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pads-hint b { color: var(--cream); }
+.pads { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.pad {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 58px; padding: 6px 2px 5px;
+  background: var(--panel-2);
+  border: 1.5px solid var(--edge-2); border-radius: 8px;
+  cursor: pointer;
+  transition: background .12s, border-color .12s, transform .08s;
+}
+.pad:hover { background: #26231f; border-color: rgba(236, 228, 212, .45); }
+.pad:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+.pad kbd {
+  position: absolute; left: 5px; top: 4px;
+  font: 900 11px/1 var(--font); font-style: italic; color: var(--red);
+}
+.pad span { font-size: 20px; line-height: 1; }
+.pad b { font-size: 10px; font-weight: 800; font-stretch: 75%; text-transform: uppercase; letter-spacing: .02em; line-height: 1; white-space: nowrap; }
+/* la tecla 0 no es un efecto: corta todos los sonidos */
+.pad.stop { border-color: rgba(230, 38, 28, .55); }
+.pad.stop b { color: var(--red); }
+.pad.stop.hit b { color: var(--ink); }
+/* destello al lanzarlo (con tecla o con clic) */
+.pad.hit { background: var(--red); border-color: var(--red); color: var(--ink); transform: translateY(1px); }
+.pad.hit kbd { color: var(--ink); }
+@media (max-width: 820px) { .pads { grid-template-columns: repeat(5, minmax(0, 1fr)); } .pads-hint { display: none; } }
 
 /* ---------- En pantalla: mando de la batalla presentada ---------- */
 .now-idle { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }

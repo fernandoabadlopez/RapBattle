@@ -26,7 +26,12 @@ const Sound = (() => {
     campana: 'campana.wav',
     dj: 'scratch-dj.wav',
     bocina: 'bocina.wav',
-    publico: 'publico.wav'
+    publico: 'publico.wav',
+    // botonera de ambiente
+    disparo: 'pad-disparo.wav', cargar: 'pad-cargar.wav',
+    ohh: 'pad-ohh.wav', abucheo: 'pad-abucheo.wav',
+    rewind: 'pad-rewind.wav', sirena: 'pad-sirena.wav',
+    explosion: 'pad-explosion.wav', bajo: 'pad-bajo.wav'
   };
   const buffers = {};
   // se descodifican al cargar la página, sin necesitar el audio desbloqueado
@@ -69,7 +74,9 @@ const Sound = (() => {
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   // reproduce una muestra; devuelve false si no está cargada (y entonces toca el sintetizado)
-  function sample(name, { gain = 1, rate = 1, offset = 0, dur } = {}) {
+  // at = segundos de espera antes de arrancar
+  const live = new Set();   // lo que está sonando ahora mismo (para stopAll)
+  function sample(name, { gain = 1, rate = 1, offset = 0, dur, at = 0 } = {}) {
     const buf = buffers[name];
     if (!buf) return false;
     const src = ctx.createBufferSource();
@@ -78,7 +85,10 @@ const Sound = (() => {
     const g = ctx.createGain();
     g.gain.value = gain;
     src.connect(g).connect(master);
-    const t = ctx.currentTime;
+    const item = { src, g };
+    live.add(item);
+    src.onended = () => live.delete(item);
+    const t = ctx.currentTime + at;
     if (dur) {   // solo un trozo, con un fundido corto al final para que no chasquee
       g.gain.setValueAtTime(gain, t + Math.max(0, dur - 0.06));
       g.gain.linearRampToValueAtTime(0.0001, t + dur);
@@ -238,19 +248,68 @@ const Sound = (() => {
     dj() { sample('dj', { gain: .85 }); },
     // bocina y público, con el campeón
     horn() { sample('bocina', { gain: .8 }); },
-    crowd() { sample('publico', { gain: .6 }); }
+    crowd() { sample('publico', { gain: .6 }); },
+
+    /* --- solo de la botonera de ambiente --- */
+    // tres disparos seguidos de pistola (el mismo tiro, con un pelín de variación)
+    shots() { [0, .15, .31].forEach(at => sample('disparo', { gain: .9, rate: rnd(.96, 1.05), at })); },
+    // corredera de la pistola
+    cock() { sample('cargar', { gain: .95 }); },
+    // el "¡ohhh!" del público ante un buen golpe
+    ooh() { sample('ohh', { gain: .9 }); },
+    boo() { sample('abucheo', { gain: .8 }); },
+    // rebobinado de vinilo ("pull up")
+    rewind() { sample('rewind', { gain: .9 }); },
+    siren() { sample('sirena', { gain: .75 }); },
+    // bombazo: explosión con caída de bajo por debajo
+    boom() { sample('explosion', { gain: 1 }); sample('bajo', { gain: .8 }); }
   };
+
+  /* ---------- Botonera de ambiente ----------
+     Efectos para lanzar a mano durante las batallas. Cada uno va en una tecla de número (fila de
+     arriba o teclado numérico); el editor pinta un botón por cada uno. La tecla 0 no es un efecto:
+     corta todo lo que esté sonando (stop: true). Para cambiar un efecto de tecla o de nombre, basta
+     con tocar esta lista. (El "¡ohhh!" del público sigue disponible como fn: 'ooh', sin tecla.) */
+  const PADS = [
+    { key: '1', label: 'Bocina',   icon: '📣', fn: 'horn' },
+    { key: '2', label: 'Disparos', icon: '🔫', fn: 'shots' },
+    { key: '3', label: 'Cargar',   icon: '🔩', fn: 'cock' },
+    { key: '4', label: 'Campana',  icon: '🔔', fn: 'bell' },
+    { key: '5', label: 'Abucheo',  icon: '👎', fn: 'boo' },
+    { key: '6', label: 'Ovación',  icon: '🙌', fn: 'crowd' },
+    { key: '7', label: 'Rewind',   icon: '⏪', fn: 'rewind' },
+    { key: '8', label: 'Sirena',   icon: '🚨', fn: 'siren' },
+    { key: '9', label: 'Bombazo',  icon: '💥', fn: 'boom' },
+    { key: '0', label: 'Parar',    icon: '⏹️', stop: true }
+  ];
+  // corta en seco (con un fundido cortísimo) todo lo que esté sonando en esta página…
+  function stopAll() {
+    // …y, si es la pantalla, también lo que el editor esté reproduciendo por ella
+    if (role === 'pantalla' && relay) relay.postMessage({ stop: true });
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    for (const { src, g } of live) {
+      try {
+        g.gain.cancelScheduledValues(t);
+        g.gain.setTargetAtTime(0, t, .03);
+        src.stop(t + .15);
+      } catch (e) { /* ya había terminado */ }
+    }
+  }
 
   /* ---------- Quién lo reproduce ---------- */
   const relay = 'BroadcastChannel' in window ? new BroadcastChannel('cruce-sonido') : null;
 
   function fire(name, args) {
     if (!enabled) return;
+    const play = () => { try { PLAY[name](...args); } catch (e) { console.error(e); } };
     if (!ctx) unlock();              // por si el navegador ya deja sonar sin clic
-    if (running()) { try { PLAY[name](...args); } catch (e) { console.error(e); } return; }
+    if (running()) { play(); return; }
     unlock();                        // se intenta reanudar para el siguiente
-    // esta página no puede sonar ahora mismo: que lo haga el editor
-    if (role === 'pantalla' && relay) relay.postMessage({ name, args });
+    // esta página no puede sonar ahora mismo: que lo haga el editor…
+    if (role === 'pantalla' && relay) { relay.postMessage({ name, args }); return; }
+    // …o, si esto es el editor (la tecla o el clic acaban de desbloquear el audio), en cuanto arranque
+    if (ctx) ctx.resume().then(() => { if (running()) play(); }).catch(() => {});
   }
 
   // El editor llama a esto: reproduce los sonidos que la pantalla no puede dar
@@ -259,6 +318,7 @@ const Sound = (() => {
     if (!relay) return;
     relay.onmessage = e => {
       const m = e.data || {};
+      if (m.stop) { stopAll(); return; }
       if (!PLAY[m.name]) return;
       if (!ctx) unlock();
       if (running()) { try { PLAY[m.name](...(m.args || [])); } catch (err) { console.error(err); } }
@@ -267,11 +327,18 @@ const Sound = (() => {
   }
 
   const api = {
-    unlock, listenRelay,
+    unlock, listenRelay, stopAll, PADS,
+    // lanza el efecto de la tecla `key` de la botonera ('1'…'9', '0'); devuelve si existe
+    pad(key) {
+      const p = PADS.find(x => x.key === String(key));
+      if (!p) return false;
+      if (p.stop) stopAll(); else fire(p.fn, []);
+      return true;
+    },
     set enabled(v) { enabled = !!v; },
     get enabled() { return enabled; },
     get unlocked() { return running(); },
-    get loaded() { return Object.keys(buffers).length; }   // cuántas muestras hay cargadas (de 14)
+    get loaded() { return Object.keys(buffers).length; }   // cuántas muestras hay cargadas (de 22)
   };
   for (const name of Object.keys(PLAY)) api[name] = (...args) => fire(name, args);
   return api;

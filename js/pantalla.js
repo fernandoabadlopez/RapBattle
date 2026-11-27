@@ -24,7 +24,12 @@
   let sceneShow = null; // el show en pantalla, si la escena es un show
   function fit() {
     const s = scale = Math.min(innerWidth / W, innerHeight / H);
-    const ox = (innerWidth - W * s) / 2, oy = (innerHeight - H * s) / 2;
+    // El escenario se centra, pero empezando en un píxel entero de la pantalla (no en medio píxel):
+    // si no, todo sale un punto borroso y las cosas que se mueven vibran. El hueco que sobra a la
+    // derecha / abajo puede ser un píxel mayor que el de la izquierda / arriba.
+    const dpr = window.devicePixelRatio || 1;
+    const freeX = innerWidth - W * s, freeY = innerHeight - H * s;
+    const ox = Math.floor(freeX / 2 * dpr) / dpr, oy = Math.floor(freeY / 2 * dpr) / dpr;
     stage.style.transform = `translate(${ox}px, ${oy}px) scale(${s})`;
     // margen de la ventana alrededor del escenario (en px del escenario): lo usan la escena
     // de show y la cortinilla para llegar hasta los bordes reales aunque la ventana no sea 16:9
@@ -32,19 +37,85 @@
     stage.style.setProperty('--oy', oy / s + 'px');
     // la cinta sobresale del escenario hasta los bordes de la ventana (en px del escenario)
     const t = $('#ticker');
-    t.style.left = t.style.right = -ox / s + 'px';
-    t.style.bottom = -oy / s + 'px';
+    t.style.left = -ox / s + 'px';
+    t.style.right = -(freeX - ox) / s + 'px';
+    t.style.bottom = -(freeY - oy) / s + 'px';
     if (lastState) renderTicker(lastState);   // más ancha → puede necesitar más logos
     if (sceneShow) layoutRows(sceneShow);   // las filas del show se recalculan para el ancho nuevo
   }
   addEventListener('resize', fit);
   fit();
 
+  /* ---------- Movimiento sin vibración: píxeles enteros por fotograma ----------
+     La cinta de patrocinadores y las filas de los shows las mueve la gráfica a la frecuencia de la
+     pantalla. Si en cada fotograma avanzan una fracción de píxel (p. ej. 0,65), la gráfica tiene que
+     recalcular la imagen "entre píxeles" cada vez y los detalles finos (logos, contornos de letras)
+     vibran: parece que va a tirones aunque no se pierda ni un fotograma. La solución es que avancen
+     un número entero de píxeles por fotograma, y para eso hay que saber cuántos fotogramas por
+     segundo da la pantalla (60, 75, 120, 144…). Se mide sola, con unos cuantos fotogramas. */
+  let hz = 60;
+  const HZ_USUALES = [24, 25, 30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 180, 240];
+  function measureHz() {
+    return new Promise(res => {
+      const gaps = [];
+      let last = 0, done = false;
+      const end = v => { if (!done) { done = true; res(v); } };
+      const step = now => {
+        if (done) return;
+        if (last) gaps.push(now - last);
+        last = now;
+        if (gaps.length < 90) return requestAnimationFrame(step);
+        // Solo vale si la pantalla marca un ritmo claro: casi todos los intervalos iguales a la mediana
+        // y la mediana pegada a una frecuencia de las habituales. Si no (equipo ocupado, ventana sin
+        // pantalla real…), no se toca nada: una medida mala cambiaría la velocidad de la cinta.
+        gaps.sort((a, b) => a - b);
+        const med = gaps[gaps.length >> 1], f = 1000 / med;
+        const steady = gaps.filter(g => Math.abs(g - med) < med * .12).length / gaps.length;
+        const near = HZ_USUALES.reduce((a, b) => Math.abs(b - f) < Math.abs(a - f) ? b : a);
+        end(steady >= .8 && Math.abs(near - f) < near * .04 ? near : null);
+      };
+      requestAnimationFrame(step);
+      setTimeout(() => end(null), 4000);   // ventana oculta: no hay fotogramas que medir
+    });
+  }
+  async function checkHz() {
+    const f = await measureHz();
+    if (!f || f === hz) return;
+    // una sola medida no basta para cambiar: tiene que repetirse (así un mal rato del equipo no la mueve)
+    if (f !== await measureHz()) return;
+    hz = f;
+    tickerKey = '';                               // con otra frecuencia cambia la velocidad "limpia"
+    if (lastState) renderTicker(lastState);
+    if (sceneShow) layoutRows(sceneShow);
+  }
+  // Velocidad "limpia" más cercana a v (px del escenario por segundo): la que avanza un número entero
+  // de píxeles de pantalla por fotograma. `along` = parte del avance que va en horizontal (las filas
+  // de los shows van giradas). En pantallas de 100 Hz o más se admite medio píxel (= 1 px cada 2).
+  function cleanSpeed(v, along = 1) {
+    const k = scale * (window.devicePixelRatio || 1) * along;   // px de pantalla por cada px del escenario
+    const unit = hz > 95 ? .5 : 1;
+    const perFrame = Math.max(unit, Math.round(v * k / hz / unit) * unit);
+    const clean = perFrame * hz / k;
+    // Si para ser "limpia" tuviera que alejarse mucho de la velocidad pedida (ventanas pequeñas, como la
+    // vista previa del editor, donde 1 px por fotograma ya es correr), se deja la pedida tal cual.
+    return PREVIEW || clean > v * 1.8 || clean < v * .55 ? v : clean;
+  }
+  // Redondea un ancho (px del escenario) hacia arriba para que mida un número entero de píxeles de
+  // pantalla: así, al dar la vuelta la animación, sigue cayendo en píxeles enteros.
+  function cleanWidth(w, along = 1) {
+    const k = scale * (window.devicePixelRatio || 1) * along;
+    return Math.ceil(w * k) / k;
+  }
+
   /* ---------- Sonido / pantalla completa ---------- */
   const hint = $('#hint');
   addEventListener('pointerdown', () => { Sound.unlock(); hint.classList.add('gone'); });
   addEventListener('keydown', e => {
     Sound.unlock();
+    // los efectos de la botonera también se pueden lanzar desde aquí con los números (ver PADS en sound.js)
+    const pad = !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && /^(?:Digit|Numpad)(\d)$/.exec(e.code);
+    if (pad) { Sound.pad(pad[1]); return; }
+    if (e.key === 'Escape') Sound.stopAll();
     if (e.key === 'f' || e.key === 'F') {
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen().catch(() => {});
@@ -243,10 +314,11 @@
   async function renderTicker(st) {
     lastState = st;
     // El control "Velocidad de la franja" del editor (30–240) marca el ritmo; la velocidad real
-    // en px/s es el 65 % de ese valor, para que la cinta pase tranquila
-    const speed = (st.tickerSpeed || 90) * .65;
+    // en px/s es el 65 % de ese valor, para que la cinta pase tranquila. Se ajusta a la velocidad
+    // "limpia" más cercana (píxeles enteros por fotograma en esta pantalla) para que no vibre.
+    const speed = cleanSpeed((st.tickerSpeed || 90) * .65);
     const width = Math.max(W, $('#ticker').offsetWidth);
-    const key = '#' + speed + '@' + width;
+    const key = '#' + speed.toFixed(3) + '@' + width + '@' + scale;
     if (key === tickerKey) return;
     tickerKey = key;
     await logosReady;
@@ -258,9 +330,11 @@
     const g = track.firstElementChild;
     const reps = Math.max(1, Math.ceil(width / Math.max(1, g.offsetWidth)));
     g.innerHTML = unit.repeat(reps);
-    const gw = g.offsetWidth;
+    // el grupo mide un número entero de píxeles de pantalla: al dar la vuelta sigue en píxeles enteros
+    const gw = cleanWidth(g.getBoundingClientRect().width / scale);
+    g.style.width = gw + 'px';
     track.innerHTML = g.outerHTML + g.outerHTML;
-    track.style.animationDuration = (gw / speed).toFixed(2) + 's';
+    track.style.animationDuration = (gw / speed).toFixed(4) + 's';
   }
 
   /* Encaja cada nombre en su hueco: si no cabe, encoge la letra en una línea o,
@@ -312,8 +386,10 @@
     }
   }
 
-  /* Tachón de grafiti sobre el nombre del que pierde: un trazo gordo a espray que serpentea
-     por encima de cada línea del nombre (sustituye a la raya roja recta). */
+  /* Tachón de grafiti sobre el nombre del que pierde: un trazo gordo de pintura que serpentea por
+     encima de cada línea del nombre. Es un trazo vectorial limpio (sin filtros: no se pixela aunque
+     la cámara se acerque) y mate, como pintura en una pared. Todo el trazo cabe dentro de la línea
+     del nombre: nunca se corta por arriba, por abajo ni por los lados. */
   function strikeNames(els = slotsEl.querySelectorAll('.slot.out > .name')) {
     for (const el of els) {
       el.querySelectorAll('.strike').forEach(n => n.remove());
@@ -343,9 +419,13 @@
         // en las filas "cartel" el nombre va en Impact grande: el trazo se afina para que no lo tape entero
         const thin = el.parentElement.classList.contains('compact') ? .5 : 1;
         const sw = Math.max(3, h * between(.22, .3) * thin), A = h * between(.11, .2);
+        // límites: el trazo (con su grosor) no puede salirse de la línea ni de la caja del nombre,
+        // que es donde se recortaría
+        const pad = sw / 2 + 1;
+        const X = v => clamp(v, pad - x, el.clientWidth - x - pad), Y = v => clamp(v, pad, h - pad);
         // empieza y acaba en sitios distintos: a veces antes del nombre, a veces se pasa
-        const x0 = between(-.06, .1) * w, x1 = w * between(.9, 1.07);
-        const y0 = h * between(.4, .64), y1 = h * between(.4, .64);          // inclinación
+        const x0 = X(between(-.06, .1) * w), x1 = X(w * between(.9, 1.07));
+        const y0 = Y(h * between(.4, .64)), y1 = Y(h * between(.4, .64));    // inclinación
         const n = Math.max(2, Math.round((x1 - x0) / (h * between(.5, .85))));
         // medias ondas de largo desigual
         const lens = Array.from({ length: n }, () => between(.65, 1.35));
@@ -355,27 +435,29 @@
         lens.forEach((len, i) => {
           const nx = i === n - 1 ? x1 : px + (x1 - x0) * len / tot;
           const base = y0 + (y1 - y0) * (nx - x0) / (x1 - x0);
-          const ny = base + (rnd() - .5) * A * .7;
+          const ny = Y(base + (rnd() - .5) * A * .7);
           const amp = A * between(1.2, 2.6) * dir;
           const c1x = px + (nx - px) * between(.15, .45), c2x = px + (nx - px) * between(.55, .85);
-          d += `C${F(c1x)} ${F(base + amp * between(.7, 1.3))} ${F(c2x)} ${F(base + amp * between(.7, 1.3))} ${F(nx)} ${F(ny)}`;
+          // (una curva nunca se sale del polígono de sus puntos de control: basta con acotarlos)
+          d += `C${F(c1x)} ${F(Y(base + amp * between(.7, 1.3)))} ${F(c2x)} ${F(Y(base + amp * between(.7, 1.3)))} ${F(nx)} ${F(ny)}`;
           px = nx; py = ny; dir = -dir;
         });
         // remate: un gancho al final o una segunda pasada de vuelta más corta
         const extra = rnd();
         if (extra < .3) {
-          d += `Q${F(px + h * .25)} ${F(py + dir * A * 2.2)} ${F(px - h * .15)} ${F(py + dir * A * 2.8)}`;
+          d += `Q${F(X(px + h * .25))} ${F(Y(py + dir * A * 2.2))} ${F(X(px - h * .15))} ${F(Y(py + dir * A * 2.8))}`;
         } else if (extra < .55) {
-          const back = px - (x1 - x0) * between(.3, .6), by = py + h * between(-.2, .2);
-          d += `C${F(px + h * .3)} ${F(py + dir * A * 2)} ${F((px + back) / 2)} ${F(by - dir * A * 2.4)} ${F(back)} ${F(by)}`;
+          const back = X(px - (x1 - x0) * between(.3, .6)), by = Y(py + h * between(-.2, .2));
+          d += `C${F(X(px + h * .3))} ${F(Y(py + dir * A * 2))} ${F((px + back) / 2)} ${F(Y(by - dir * A * 2.4))} ${F(back)} ${F(by)}`;
         }
+        // motas de pintura sueltas alrededor del trazo, también dentro de la línea
         let dots = '';
-        for (let i = 0, nd = Math.round(between(1, 2.2) * Math.max(1, w / (h * 1.8))); i < nd; i++) {
-          dots += `<circle cx="${F(between(x0, x1))}" cy="${F(h * between(.15, .9))}" r="${F(sw * between(.1, .34))}"/>`;
+        for (let i = 0, nd = Math.round(between(1.6, 3) * Math.max(1, w / (h * 1.8))); i < nd; i++) {
+          const r = sw * between(.08, .26);
+          dots += `<circle cx="${F(X(between(x0, x1)))}" cy="${F(clamp(h * between(.12, .9), r + 1, h - r - 1))}" r="${F(r)}"/>`;
         }
         el.insertAdjacentHTML('beforeend',
           `<svg class="strike" width="${w.toFixed(1)}" height="${h.toFixed(1)}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" aria-hidden="true">
-            <path class="mist" d="${d}" stroke-width="${(sw * 2.1).toFixed(1)}" pathLength="1"/>
             <path class="ink" d="${d}" stroke-width="${sw.toFixed(1)}" pathLength="1"/>
             <g class="dots">${dots}</g>
           </svg>`);
@@ -864,7 +946,6 @@
     showEl.className = 'tema-' + show.tema + (show.letra ? ' letra-' + show.letra : '');
     showEl.hidden = false;
     showEl.innerHTML = `<div class="show-in">
-      <div class="rays"></div>
       <div class="rows"></div>
       <div class="cartel">
         <div class="float"><div class="papel"></div></div>
@@ -887,15 +968,22 @@
     const unit = `<span class="s">${esc(show.name)}</span><span class="o">${esc(show.name)}</span>`;
     rows.innerHTML = Array.from({ length: n }, () =>
       `<div class="row"><div class="track"><div class="g">${unit}</div></div></div>`).join('');
+    // Las filas van giradas 5°: lo que cuenta para que no vibren es su avance en horizontal (cos 5°).
+    // Cada fila va a la velocidad "limpia" más cercana a la suya (píxeles enteros por fotograma),
+    // su grupo mide píxeles enteros y arranca en un fotograma exacto.
+    const COS = Math.cos(5 * Math.PI / 180);
     rows.querySelectorAll('.track').forEach((track, i) => {
       const g = track.firstElementChild;
       g.innerHTML = unit.repeat(Math.max(1, Math.ceil(RW / Math.max(1, g.offsetWidth))));
-      const dur = Math.max(1, g.offsetWidth / [64, 96, 52, 82][i % 4]);   // px por segundo, distinto en cada fila
+      const gw = cleanWidth(g.offsetWidth + 1, COS);
+      g.style.width = gw + 'px';
+      const speed = cleanSpeed([64, 96, 52, 82][i % 4], COS);             // px por segundo, distinto en cada fila
+      const dur = Math.max(1, gw / speed);
       track.innerHTML = g.outerHTML + g.outerHTML;
       Object.assign(track.style, {
-        animationDuration: dur.toFixed(1) + 's',
+        animationDuration: dur.toFixed(4) + 's',
         animationDirection: i % 2 ? 'reverse' : 'normal',
-        animationDelay: (-((i * 7.3) % dur)).toFixed(1) + 's'   // cada fila arranca en un punto distinto
+        animationDelay: (-Math.round(((i * 7.3) % dur) * hz) / hz).toFixed(4) + 's'   // cada fila arranca en un punto distinto
       });
     });
   }
@@ -1179,7 +1267,6 @@
     const cartel = q('.cartel'), papel = q('.papel');
     const back = { fill: 'backwards' };
     Sound.dj();   // scratch de DJ al empezar el show (el mismo de las batallas, aquí sin campana)
-    q('.rays').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1400, delay: 200, ...back });
     showEl.querySelectorAll('.row').forEach((row, i) => row.animate(
       [{ transform: `translateX(${i % 2 ? 340 : -340}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
       { duration: 700, delay: 160 + i * 60, easing: 'cubic-bezier(.2, .8, .2, 1)', ...back }));
@@ -1398,4 +1485,12 @@
   // si se recarga en mitad de un show o de una batalla, sigue ahí (y con el turno que hubiera)
   applyScene(st0, { instant: true }).then(() => applyTurn(st0, { instant: true })).catch(e => console.error(e));
   try { titleCheck(st0); } catch (e) { console.error(e); }
+
+  // Frecuencia de la pantalla (para el movimiento sin vibración): se mide al arrancar, al cambiar el
+  // tamaño o volver a la ventana (p. ej. al pasarla al proyector) y, por si acaso, cada 20 s.
+  setTimeout(checkHz, 1500);
+  setInterval(checkHz, 20000);
+  let hzTimer = 0;
+  addEventListener('resize', () => { clearTimeout(hzTimer); hzTimer = setTimeout(checkHz, 700); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(checkHz, 300); });
 })();

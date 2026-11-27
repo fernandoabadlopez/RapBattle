@@ -472,6 +472,32 @@
   addEventListener('pointerdown', () => Sound.unlock(), true);
   addEventListener('keydown', () => Sound.unlock(), true);
 
+  /* ---------- Botonera de efectos de sonido ----------
+     Diez efectos de ambiente (bocina, disparos, público…) para lanzar durante las batallas, con un
+     clic o con su tecla de número (fila de arriba o teclado numérico). La lista está en js/sound.js
+     (PADS). Suenan desde esta página, por los mismos altavoces que la pantalla. */
+  $('#pads').innerHTML = Sound.PADS.map(p =>
+    `<button type="button" class="pad${p.stop ? ' stop' : ''}" data-pad="${p.key}" title="${esc(p.stop ? 'Corta todos los sonidos' : p.label)} · tecla ${p.key}"><kbd>${p.key}</kbd><span aria-hidden="true">${p.icon}</span><b>${esc(p.label)}</b></button>`).join('');
+  function playPad(key) {
+    if (!Sound.pad(key)) return;
+    const b = $(`#pads [data-pad="${key}"]`);
+    if (!b) return;
+    b.classList.add('hit');
+    setTimeout(() => b.classList.remove('hit'), 160);
+  }
+  $('#pads').addEventListener('click', e => {
+    const b = e.target.closest('[data-pad]');
+    if (b) playPad(b.dataset.pad);
+  });
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;   // no mientras se escribe
+    const m = /^(?:Digit|Numpad)(\d)$/.exec(e.code);
+    if (m) { e.preventDefault(); playPad(m[1]); return; }
+    if (e.key === 'Escape') Sound.stopAll();
+  });
+
   /* ---------- Barra superior ---------- */
   $('#openScreen').addEventListener('click', () => {
     window.open('pantalla.html', 'cruce-pantalla', 'popup=yes,width=1280,height=720');
