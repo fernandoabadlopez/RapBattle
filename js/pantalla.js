@@ -14,11 +14,27 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rand = (a, b) => a + Math.random() * (b - a);
   const esc = CB.esc;
+  // Título pintado con espray (js/titulo.js). Si ese archivo no cargara, se queda el título normal.
+  const Title = typeof TitleSpray !== 'undefined' ? TitleSpray : { sync() {}, play() {} };
 
   /* ---------- Escalado a la ventana ---------- */
+  let lastState = null;
+  let scale = 1;        // escala del escenario en la ventana
+  let sceneId = null;   // show que hay en pantalla (null = el cuadro)
   function fit() {
-    const s = Math.min(innerWidth / W, innerHeight / H);
-    stage.style.transform = `translate(${(innerWidth - W * s) / 2}px, ${(innerHeight - H * s) / 2}px) scale(${s})`;
+    const s = scale = Math.min(innerWidth / W, innerHeight / H);
+    const ox = (innerWidth - W * s) / 2, oy = (innerHeight - H * s) / 2;
+    stage.style.transform = `translate(${ox}px, ${oy}px) scale(${s})`;
+    // margen de la ventana alrededor del escenario (en px del escenario): lo usan la escena
+    // de show y la cortinilla para llegar hasta los bordes reales aunque la ventana no sea 16:9
+    stage.style.setProperty('--ox', ox / s + 'px');
+    stage.style.setProperty('--oy', oy / s + 'px');
+    // la cinta sobresale del escenario hasta los bordes de la ventana (en px del escenario)
+    const t = $('#ticker');
+    t.style.left = t.style.right = -ox / s + 'px';
+    t.style.bottom = -oy / s + 'px';
+    if (lastState) renderTicker(lastState);   // más ancha → puede necesitar más logos
+    if (sceneId) layoutRows(CB.showById(sceneId));   // las filas del show se recalculan para el ancho nuevo
   }
   addEventListener('resize', fit);
   fit();
@@ -204,21 +220,38 @@
     if (w > max) span.style.fontSize = Math.floor(160 * max / w) + 'px';
   }
 
-  // Franja de promotores: solo se reconstruye si cambia el texto o la velocidad (así no da saltos)
+  // Franja de patrocinadores: logos que se deslizan. Solo se reconstruye si cambia la velocidad (así no da saltos)
+  const LOGO_DIR = 'logos/06_PNG_sin_fondo/03_Logos_patrocinadores/';
+  const SPONSORS = [
+    { file: 'EmpireBarberCo.png', name: 'Empire Barber Co' },
+    { file: 'Epicentro.png',      name: 'Epicentro' },
+    { file: 'HipHopKultura.png',  name: 'Hip Hop Kultura', wide: true },
+    { file: 'Pesaikoncept.png',   name: 'Pesaikoncept' },
+    { file: 'VIRU.png',           name: 'Virú', tall: true },
+    { file: 'giga109.png',        name: 'giga109' },
+  ];
+  // precarga: hay que conocer el ancho real de los logos antes de medir la cinta
+  const logosReady = Promise.all(SPONSORS.map(s => new Promise(res => {
+    const img = new Image(); img.onload = img.onerror = res; img.src = LOGO_DIR + s.file;
+  })));
   let tickerKey = '';
-  function renderTicker(st) {
-    const speed = st.tickerSpeed || 90;
-    const items = String(st.info.promo || '').split('\n').map(s => s.trim()).filter(Boolean);
-    const key = items.join('|') + '#' + speed;
+  async function renderTicker(st) {
+    lastState = st;
+    // El control "Velocidad de la franja" del editor (30–240) marca el ritmo; la velocidad real
+    // en px/s es el 65 % de ese valor, para que la cinta pase tranquila
+    const speed = (st.tickerSpeed || 90) * .65;
+    const width = Math.max(W, $('#ticker').offsetWidth);
+    const key = '#' + speed + '@' + width;
     if (key === tickerKey) return;
     tickerKey = key;
-    const ticker = $('#ticker'), track = $('#tickerTrack');
-    ticker.classList.toggle('empty', !items.length);
-    if (!items.length) { track.innerHTML = ''; return; }
-    const unit = items.map(t => `<span class="ti">${esc(t)}</span><span class="ts star3d" aria-hidden="true"></span>`).join('');
+    await logosReady;
+    if (key !== tickerKey) return;
+    const track = $('#tickerTrack');
+    const unit = SPONSORS.map(s =>
+      `<img class="tl${s.tall ? ' tall' : ''}${s.wide ? ' wide' : ''}" src="${LOGO_DIR + s.file}" alt="${esc(s.name)}">`).join('');
     track.innerHTML = `<div class="group">${unit}</div>`;
     const g = track.firstElementChild;
-    const reps = Math.max(1, Math.ceil(W / Math.max(1, g.offsetWidth)));
+    const reps = Math.max(1, Math.ceil(width / Math.max(1, g.offsetWidth)));
     g.innerHTML = unit.repeat(reps);
     const gw = g.offsetWidth;
     track.innerHTML = g.outerHTML + g.outerHTML;
@@ -368,20 +401,11 @@
     geo = geometry(st.size);
     Sound.enabled = st.sound && !PREVIEW;
     const i = st.info;
-    $('#ml').textContent = i.ml; $('#mr').textContent = i.mr;
-    $('#bl').textContent = i.bl; $('#br').textContent = i.br; $('#bc').textContent = i.bc;
     const t = $('#title span');
     if (t.textContent !== i.title) t.textContent = i.title;
     fitTitle();
+    Title.sync();
     renderTicker(st);
-
-    const k = geo.k;
-    const champ = CB.champion(st);
-    const cur = CB.currentRound(st);
-    const mic = '<i class="mic3d" aria-hidden="true"></i>';
-    $('#status').innerHTML = champ
-      ? `${mic} CAMPEÓN: ${esc((CB.person(st, champ) || {}).name || '')} ${mic}`
-      : 'EN JUEGO · ' + (cur === k - 1 ? 'LA FINAL' : CB.ROUND_NAMES[st.size >> cur]);
 
     labelsEl.innerHTML = geo.labels.map(l =>
       `<div class="${l.center ? 'center' : ''}" style="left:${l.x}px;top:${l.y || AREA.y - 34}px">${esc(l.text)}</div>`).join('');
@@ -441,6 +465,7 @@
     }
     poster.animate(frames, { duration: ms });
     fx.animate(frames, { duration: ms });
+    $('#show').animate(frames, { duration: ms });
   }
 
   // trozos de papel con gravedad
@@ -803,6 +828,160 @@
     box.remove();
   }
 
+  /* ---------- Escena de show (un artista entre batallas) ----------
+     Tapa el cuadro con el cartel del artista en el centro y, por detrás, un fondo que acompaña sin
+     quitarle el sitio: su nombre pasando en filas (una palabra rellena, otra hueca), rayos que giran
+     despacio y, según el estilo de su cartel, el arco rojo (tema 'noche') o unas hojas de papel
+     asomando (tema 'rojo'). Las ondas solo salen una vez, con el golpe de la entrada.
+     Los shows están en CB.SHOWS. */
+  const showEl = $('#show');
+  const ROW_H = 200;
+  const HOJAS = [-6, 4.5];   // giro de las dos hojas que asoman detrás del cartel (tema 'rojo')
+  // carteles cargados y descodificados desde el principio: al sacarlos no hay parpadeo
+  const posters = {};
+  CB.SHOWS.forEach(s => {
+    const im = new Image();
+    im.alt = s.name;
+    im.src = s.img;
+    if (im.decode) im.decode().catch(() => {});
+    posters[s.id] = im;
+  });
+
+  function buildShow(show) {
+    showEl.className = 'tema-' + show.tema;
+    showEl.hidden = false;
+    showEl.innerHTML = `<div class="show-in">
+      <div class="rays"></div>
+      <div class="rows"></div>
+      <div class="arc"></div>
+      <div class="cartel">
+        ${HOJAS.map((a, i) => `<div class="hoja h${i + 1}" style="transform:rotate(${a}deg)"></div>`).join('')}
+        <div class="float"><div class="papel"></div></div>
+      </div>
+      <div class="directo"><i></i>Show en directo</div>
+      <div class="firma">effects by <img src="giga109.svg" alt="giga109"></div>
+    </div>`;
+    showEl.querySelector('.papel').appendChild(posters[show.id]);
+    layoutRows(show);
+  }
+
+  // Filas con el nombre pasando, calculadas para el ancho real de la ventana
+  function layoutRows(show) {
+    const rows = showEl.querySelector('.rows');
+    if (!rows || !show) return;
+    const vw = Math.max(W, innerWidth / scale), vh = Math.max(H, innerHeight / scale);
+    // el bloque va girado 5°: se hace más grande que la ventana para que no asomen las esquinas
+    const RW = Math.ceil(vw + vh * .09 + 240), n = Math.ceil((vh + vw * .09 + 60) / ROW_H);
+    Object.assign(rows.style, { width: RW + 'px', height: n * ROW_H + 'px' });
+    const unit = `<span class="s">${esc(show.name)}</span><span class="o">${esc(show.name)}</span>`;
+    rows.innerHTML = Array.from({ length: n }, () =>
+      `<div class="row"><div class="track"><div class="g">${unit}</div></div></div>`).join('');
+    rows.querySelectorAll('.track').forEach((track, i) => {
+      const g = track.firstElementChild;
+      g.innerHTML = unit.repeat(Math.max(1, Math.ceil(RW / Math.max(1, g.offsetWidth))));
+      const dur = Math.max(1, g.offsetWidth / [64, 96, 52, 82][i % 4]);   // px por segundo, distinto en cada fila
+      track.innerHTML = g.outerHTML + g.outerHTML;
+      Object.assign(track.style, {
+        animationDuration: dur.toFixed(1) + 's',
+        animationDirection: i % 2 ? 'reverse' : 'normal',
+        animationDelay: (-((i * 7.3) % dur)).toFixed(1) + 's'   // cada fila arranca en un punto distinto
+      });
+    });
+  }
+
+  // Cortinilla: una banda roja cruza la ventana; cuando lo tapa todo se cambia de escena debajo
+  async function wipe(onCovered) {
+    const w = document.createElement('div');
+    w.className = 'wipe';
+    stage.insertBefore(w, $('#ticker'));
+    const ease = 'cubic-bezier(.7, 0, .3, 1)', SK = 'skewX(-10deg)';
+    Sound.whoosh();
+    await w.animate([{ transform: `translateX(-112%) ${SK}` }, { transform: `translateX(0) ${SK}` }],
+      { duration: 430, easing: ease, fill: 'forwards' }).finished;
+    try { onCovered(); } catch (e) { console.error(e); }
+    await wait(90);
+    await w.animate([{ transform: `translateX(0) ${SK}` }, { transform: `translateX(112%) ${SK}` }],
+      { duration: 430, easing: ease, fill: 'forwards' }).finished;
+    w.remove();
+  }
+
+  // Entrada del show: el fondo se despliega y el cartel cae de golpe (temblor, destello y papelitos).
+  // Se lanza con la cortinilla todavía tapando; los tiempos cuentan desde ese momento.
+  async function enterShow() {
+    const q = s => showEl.querySelector(s);
+    const cartel = q('.cartel'), papel = q('.papel');
+    const back = { fill: 'backwards' };
+    q('.rays').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1400, delay: 200, ...back });
+    q('.arc').animate([{ transform: 'translateY(30%) scale(.5)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: 900, delay: 120, easing: 'cubic-bezier(.2, 1.1, .3, 1)', ...back });
+    showEl.querySelectorAll('.row').forEach((row, i) => row.animate(
+      [{ transform: `translateX(${i % 2 ? 340 : -340}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: 700, delay: 160 + i * 60, easing: 'cubic-bezier(.2, .8, .2, 1)', ...back }));
+
+    const T0 = 330, D = 520, HIT = T0 + D * .62;   // HIT = el momento en que el cartel toca
+    const base = 'translate(-50%, -50%)';
+    cartel.animate([
+      { transform: `${base} translateY(-70px) scale(1.75) rotate(-12deg)`, opacity: 0, easing: 'cubic-bezier(.6, 0, .9, .5)' },
+      { transform: `${base} scale(.955) rotate(-1deg)`, opacity: 1, offset: .62, easing: 'cubic-bezier(.2, .9, .3, 1)' },
+      { transform: `${base} scale(1.02) rotate(-2.4deg)`, opacity: 1, offset: .82 },
+      { transform: `${base} rotate(-2deg)`, opacity: 1 }
+    ], { duration: D, delay: T0, ...back });
+    // las hojas de detrás se abren en abanico con el golpe
+    showEl.querySelectorAll('.hoja').forEach((h, i) => h.animate(
+      [{ transform: 'rotate(0deg)' }, { transform: `rotate(${HOJAS[i] * 1.5}deg)`, offset: .6 }, { transform: `rotate(${HOJAS[i]}deg)` }],
+      { duration: 620, delay: HIT, easing: 'cubic-bezier(.2, .8, .3, 1)', ...back }));
+    [q('.directo'), q('.firma')].forEach(n => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: HIT + 250, ...back }));
+
+    await wait(HIT);
+    if (!papel.isConnected) return;   // se cambió de escena mientras tanto
+    Sound.thud();
+    shake(11, 380);
+    papel.animate([{ filter: 'brightness(2.1) saturate(.7)' }, { filter: 'none' }], { duration: 320 });
+    // papelitos desde el borde del cartel y una onda que sale del golpe
+    const cs = getComputedStyle(showEl);
+    const cx = W / 2, cy = parseFloat(cs.getPropertyValue('--cy')) || 502;
+    const w = papel.offsetWidth, h = papel.offsetHeight, pts = [];
+    for (let i = 0; i < 44; i++) {
+      const d = (i / 44) * 2 * (w + h);
+      pts.push(d < w ? [cx - w / 2 + d, cy - h / 2]
+        : d < w + h ? [cx + w / 2, cy - h / 2 + d - w]
+        : d < 2 * w + h ? [cx + w / 2 - (d - w - h), cy + h / 2]
+        : [cx - w / 2, cy + h / 2 - (d - 2 * w - h)]);
+    }
+    fragments(pts, 1.5, 70, ['#e6261c', '#e6261c', '#ece4d4', '#ece4d4', '#0b0a0a']);
+    const shock = el('shock');
+    const sd = Math.max(w, h) * .9;
+    Object.assign(shock.style, { left: cx - sd / 2 + 'px', top: cy - sd / 2 + 'px', width: sd + 'px', height: sd + 'px' });
+    shock.animate([{ transform: 'scale(.55)', opacity: .85 }, { transform: 'scale(2.3)', opacity: 0 }],
+      { duration: 700, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: 'forwards' }).finished.then(() => shock.remove());
+    await wait(700);
+  }
+
+  // Pone en pantalla la escena que diga el estado: un show o el cuadro
+  async function applyScene(st, { instant = false } = {}) {
+    const next = CB.showById(st.show);
+    const id = next ? next.id : null;
+    if (id === sceneId) return;
+    let entered = null;
+    const swap = () => {
+      sceneId = id;   // se apunta al cambiar de verdad: si la cortinilla fallara, el siguiente aviso lo reintenta
+      stage.classList.toggle('en-show', !!next);
+      if (next) {
+        buildShow(next);
+        if (!instant) entered = enterShow();
+      } else {
+        showEl.hidden = true;
+        showEl.innerHTML = '';
+        // el cuadro vuelve a aparecer mientras se retira la cortinilla
+        if (!instant) poster.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }],
+          { duration: 520, delay: 120, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
+      }
+    };
+    if (instant) { swap(); return; }
+    await wipe(swap);
+    if (entered) await entered;
+  }
+
   /* ---------- Secuencia al marcar un ganador ---------- */
   async function playEvent(st, ev) {
     const { r, m, w } = ev;
@@ -827,41 +1006,78 @@
     }
   }
 
+  /* ---------- Título pintado con espray ---------- */
+  // Se pinta al abrir la pantalla y cada vez que se pasa de ronda. Si en ese momento un show
+  // tapa el cuadro, queda pendiente y se pinta cuando el cuadro vuelve. Con campeón no se repinta.
+  let titleRound = null, titlePending = true;
+  function titleCheck(st) {
+    const r = CB.currentRound(st), fin = r >= CB.rounds(st.size);
+    if (titleRound !== null && r !== titleRound && !fin) titlePending = true;
+    titleRound = r;
+    if (titlePending && !sceneId) {
+      titlePending = false;
+      Title.play({ instant: PREVIEW });   // en la vista previa del editor sale ya pintado
+    }
+  }
+
   /* ---------- Cola de señales del editor ---------- */
   const queue = [];
   let busy = false;
-  CB.listen(msg => { queue.push(msg); if (!busy) pump(); });
+  CB.listen(msg => {
+    if (msg.reload) { location.reload(); return; }   // botón "Recargar pantalla" del editor
+    queue.push(msg);
+    if (!busy) pump();
+  });
 
+  // Atiende un aviso del editor: pone la escena que toque y, si trae un ganador, hace su efecto
+  async function handleSignal(msg) {
+    const st = await CB.load();
+    const ev = msg.event;
+    const valid = ev && st.size === ev.size && st.results[CB.rkey(ev.r, ev.m)] === ev.w;
+    // Con la ventana oculta (minimizada, tapada del todo o en otra pestaña) el navegador no pinta y
+    // las animaciones se quedarían esperando a que alguien la mire: se deja ya el resultado, sin efectos
+    const hidden = document.hidden;
+    // primero la escena (show ↔ cuadro); el efecto de un ganador solo se ve con el cuadro en pantalla
+    try { await applyScene(st, { instant: hidden }); } catch (e) { console.error(e); }
+    if (valid && !sceneId && !hidden) {
+      try {
+        await playEvent(st, ev);
+      } catch (e) {
+        console.error(e);
+        fx.innerHTML = '';
+      }
+      const fresh = await CB.load();
+      if (!queue.some(q => q.event)) { render(fresh); titleCheck(fresh); }
+    } else if (!queue.length) {
+      render(st);
+      titleCheck(st);
+    }
+  }
+
+  // Un fallo al atender un aviso no puede dejar la cola parada: antes, con un solo error la pantalla
+  // dejaba de reaccionar al editor hasta recargarla a mano
   async function pump() {
     busy = true;
-    while (queue.length) {
-      const msg = queue.shift();
-      let st;
-      try { st = await CB.load(); } catch (e) { continue; }
-      const ev = msg.event;
-      const valid = ev && st.size === ev.size && st.results[CB.rkey(ev.r, ev.m)] === ev.w;
-      if (valid) {
-        try {
-          await playEvent(st, ev);
-        } catch (e) {
-          console.error(e);
-          fx.innerHTML = '';
-        }
-        const fresh = await CB.load();
-        if (!queue.some(q => q.event)) render(fresh);
-      } else if (!queue.length) {
-        render(st);
+    try {
+      while (queue.length) {
+        try { await handleSignal(queue.shift()); } catch (e) { console.error(e); }
       }
+    } finally {
+      busy = false;
     }
-    busy = false;
   }
 
   /* ---------- Arranque ---------- */
   try {
     await document.fonts.load('italic 900 100px Archivo'); await document.fonts.load('800 30px Archivo');
     await document.fonts.load("22px 'Sedgwick Ave Display'");
-    await document.fonts.load("700 26px 'Funnel Display'");
+    await document.fonts.load("400 26px 'Inter Tight'");   // firma
     await document.fonts.load("800 62px Archivo");
+    await document.fonts.load("160px 'Cartel'");   // título
   } catch (e) { /* sin fuentes */ }
-  render(await CB.load());
+  // cada paso por separado: si uno falla, los demás (y los avisos del editor) siguen funcionando
+  const st0 = await CB.load();
+  try { render(st0); } catch (e) { console.error(e); }
+  applyScene(st0, { instant: true }).catch(e => console.error(e));   // si se recarga en mitad de un show, sigue en el show
+  try { titleCheck(st0); } catch (e) { console.error(e); }
 })();

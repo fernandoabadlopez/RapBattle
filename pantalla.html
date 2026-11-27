@@ -23,31 +23,20 @@
     <div class="poster">
       <div class="glow" id="glow"></div>
 
-      <div class="ticker" id="ticker"><div class="track" id="tickerTrack"></div></div>
-
-      <div class="firma">by <img src="giga109.svg" alt="giga109"></div>
+      <div class="firma">effects by <img src="giga109.svg" alt="giga109"></div>
 
       <header>
         <h1 id="title"><span></span></h1>
-        <div class="lines">
-          <div class="side l"><i></i><span id="ml"></span></div>
-          <div class="status" id="status"></div>
-          <div class="side r"><i></i><span id="mr"></span></div>
-        </div>
       </header>
 
       <svg id="wires" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
       <div id="labels"></div>
       <div id="slots"></div>
-
-      <footer>
-        <span id="bl"></span>
-        <span id="bc"></span>
-        <span id="br"></span>
-      </footer>
-
-      <div class="grain-all"></div>
     </div>
+    <!-- Escena de show (un artista entre batallas): tapa el cuadro. La monta pantalla.js -->
+    <div id="show" hidden></div>
+    <!-- fuera del cartel (que recorta): se estira hasta los bordes de la ventana -->
+    <div class="ticker" id="ticker"><div class="track" id="tickerTrack"></div></div>
     <div id="fx"></div>
   </div>
 
@@ -56,6 +45,7 @@
   <script src="js/core.js"></script>
   <script src="js/cards.js"></script>
   <script src="js/sound.js"></script>
+  <script src="js/titulo.js"></script>
   <script src="js/pantalla.js"></script>
 </body>
 </html>

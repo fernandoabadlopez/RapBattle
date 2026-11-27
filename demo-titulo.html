@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo · Animaciones del título</title>
+  <!-- DEMO: copia de pantalla.html con las tres propuestas de animación del título
+       (demo/titulo-fx.js). No forma parte de la pantalla real; se puede borrar. -->
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/pantalla.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="strike-rough" x="-5%" y="-40%" width="110%" height="180%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="strike-mist" x="-10%" y="-80%" width="120%" height="260%">
+      <feGaussianBlur stdDeviation="2.2"/>
+    </filter>
+  </svg>
+
+  <div id="stage">
+    <div class="poster">
+      <div class="glow" id="glow"></div>
+
+      <div class="firma">by <img src="giga109.svg" alt="giga109"></div>
+
+      <header>
+        <h1 id="title"><span></span></h1>
+      </header>
+
+      <svg id="wires" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+      <div id="labels"></div>
+      <div id="slots"></div>
+    </div>
+    <div class="ticker" id="ticker"><div class="track" id="tickerTrack"></div></div>
+    <div id="fx"></div>
+  </div>
+
+  <div id="hint">Haz clic para activar el sonido · tecla <b>F</b> = pantalla completa</div>
+
+  <script src="js/core.js"></script>
+  <script src="js/cards.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/pantalla.js"></script>
+  <script src="demo/titulo-fx.js"></script>
+</body>
+</html>

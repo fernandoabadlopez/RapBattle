@@ -8,6 +8,23 @@ html, body {
   cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M3 3V24.5L8.6 19.4L12.6 28.4L16.9 26.5L12.9 17.6H20.4Z' transform='translate(2.6 2.6)' fill='%23e6261c'/><path d='M3 3V24.5L8.6 19.4L12.6 28.4L16.9 26.5L12.9 17.6H20.4Z' fill='%23ece4d4' stroke='%230b0a0a' stroke-width='1.5' stroke-linejoin='round'/></svg>") 3 3, auto;
 }
 
+/* El fondo se pinta en toda la ventana (no solo en el cartel), así en pantalla
+   completa no se ve el borde del cartel aunque la pantalla no sea 16:9 */
+body {
+  /* motas de grano sobre un negro casi puro, de lado a lado de la ventana */
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .96  0 0 0 0 .9  0 0 0 .06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(ellipse 80% 70% at 50% 45%, #070606 0%, #020202 60%, #000 100%);
+}
+/* Grano de impresión por encima de todo (título, cromos, cinta), también de lado a lado */
+body::after {
+  content: ''; position: fixed; inset: 0; z-index: 4;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .96  0 0 0 0 .9  0 0 0 .7 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  mix-blend-mode: overlay;
+  opacity: .22;
+}
+
 #stage {
   position: absolute; left: 0; top: 0;
   width: 1920px; height: 1080px;
@@ -17,19 +34,7 @@ html, body {
 .poster {
   position: absolute; inset: 0;
   z-index: 0;
-  border-radius: 34px;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 80% 70% at 50% 45%, #141211 0%, #0b0a0a 60%, #060505 100%);
-  box-shadow: inset 0 0 90px rgba(0, 0, 0, .55);
-}
-
-.grain-all {
-  position: absolute; inset: 0;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .96  0 0 0 0 .9  0 0 0 .7 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  mix-blend-mode: overlay;
-  opacity: .22;
 }
 
 /* Arco rojo detrás de la final, como el de ILLY */
@@ -43,9 +48,12 @@ html, body {
 }
 
 /* ---------- Franja de promotores (se desliza) ---------- */
-/* De lado a lado de la pantalla, abajo del todo */
+/* De lado a lado de la ventana y pegada abajo del todo: fit() en pantalla.js
+   le pone left/right/bottom para que llegue a los bordes reales aunque la
+   ventana no sea 16:9 */
 .ticker {
-  position: absolute; left: 0; right: 0; bottom: 26px;
+  position: absolute; left: 0; right: 0; bottom: 0;
+  z-index: 1;
   height: 76px;
   background: var(--red);
   overflow: hidden;
@@ -66,19 +74,19 @@ html, body {
   will-change: transform;
 }
 .ticker .group { display: flex; flex: none; align-items: center; }
-.ticker .ti {
-  color: var(--ink);
-  /* letra estrecha y grande: más alta sin ocupar más ancho, y más juntas */
-  font-size: 62px; font-weight: 800; font-stretch: 72%;
-  text-transform: uppercase; letter-spacing: -.03em; word-spacing: .1em;
-  white-space: nowrap; line-height: 1;
-  padding: 0 42px;
+/* logos de patrocinadores: misma altura óptica, el de Virú (vertical) algo más alto y el de
+   Hip Hop Kultura (una sola línea muy ancha) más bajo, para que no se coma a los demás */
+.ticker .tl {
+  flex: none; display: block;
+  height: 48px; width: auto;
+  margin: 0 48px;
 }
-.ticker .ts { flex: none; width: 36px; height: 36px; color: var(--ink); }
+.ticker .tl.tall { height: 68px; }
+.ticker .tl.wide { height: 32px; }
 @keyframes tick { to { transform: translateX(-50%); } }
 
 /* ---------- Firma (arriba a la derecha) ---------- */
-/* Tipografía de giga109: Funnel Display (--font-firma en common.css) */
+/* El texto "effects by" va en Inter Tight (--font-firma en common.css); "giga109" es el logo en SVG */
 .firma {
   position: absolute; right: 70px; top: 8px;
   z-index: 1;
@@ -99,24 +107,34 @@ html, body {
 
 /* ---------- Cabecera ---------- */
 header { position: absolute; left: 0; right: 0; top: 0; }
+/* Arriba del todo: la parte alta de las letras a la misma altura que la firma de giga109
+   (alineado arriba, así sigue pegado aunque fitTitle encoja un título largo) */
 h1 {
-  position: absolute; left: 0; right: 0; top: 20px;
+  position: absolute; left: 0; right: 0; top: 0;
   margin: 0;
   height: 150px;
-  display: flex; align-items: center; justify-content: center;
+  display: flex; align-items: flex-start; justify-content: center;
   white-space: nowrap;
 }
 h1 span {
-  font-style: italic;
-  font-weight: 900;
-  font-stretch: 125%;
+  /* Impact, como el nombre de los carteles de los cromos, con su espaciado natural */
+  font-family: 'Cartel', Impact, var(--font);
+  font-style: normal;
+  font-weight: 400;          /* Impact ya es negra: con 900 el navegador la engordaría en falso */
+  font-stretch: normal;
+  font-variation-settings: 'wght' 900, 'wdth' 62;   /* solo actúa si cae en Archivo */
   color: var(--red);
   font-size: 160px;
   line-height: .9;
-  letter-spacing: -.035em;
+  letter-spacing: 0;
+  word-spacing: .12em;       /* más aire entre palabras */
   text-transform: uppercase;
   padding-right: .06em;
 }
+/* Título pintado con espray (js/titulo.js): el texto de verdad queda invisible, solo para
+   medirlo, y lo que se ve es el lienzo donde se pinta (con su niebla y sus goterones) */
+h1.sprayed span { visibility: hidden; }
+.title-spray { position: absolute; left: 0; top: 0; width: 1920px; height: 420px; pointer-events: none; }
 .lines {
   position: absolute; left: 70px; right: 70px; top: 180px;
   display: flex; justify-content: space-between; align-items: flex-start;
@@ -147,7 +165,6 @@ footer {
   display: flex; justify-content: space-between; align-items: flex-end;
   font-size: 32px; font-weight: 500; text-transform: uppercase;
 }
-.ticker.empty ~ footer { bottom: 32px; }   /* sin cinta, el pie vuelve abajo */
 footer #bc {
   position: absolute; left: 50%; bottom: 0;
   transform: translateX(-50%);
@@ -241,8 +258,7 @@ footer #bc {
   box-shadow:
     inset 1px 1px 0 rgba(255, 255, 255, .12),
     inset -1px -1px 0 rgba(0, 0, 0, .6),
-    0 0 0 2px rgba(236, 228, 212, .3),
-    3px 4px 0 1px #4f4943,
+    0 0 0 2px rgba(236, 228, 212, .3),   /* solo el filo: boca abajo van planas, sin canto de cartón */
     0 12px 26px rgba(0, 0, 0, .5);
 }
 .slot:not(.champ) > .cromo.empty::after { display: none; }   /* el micro ya va pintado en el dorso */
@@ -302,8 +318,8 @@ footer #bc {
 #fx { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .dim {
   position: absolute; inset: 0;
-  border-radius: 34px;
   background: radial-gradient(ellipse at var(--fx, 50%) var(--fy, 50%), rgba(0, 0, 0, .25) 0%, rgba(0, 0, 0, .72) 60%);
+  box-shadow: 0 0 0 4000px rgba(0, 0, 0, .72);   /* el oscurecido sigue fuera del cartel */
 }
 
 /* Cromo levantado para el corte */
@@ -346,7 +362,7 @@ svg.tag path { fill: none; stroke: var(--red); stroke-linecap: round; stroke-lin
 
 /* Celebración del campeón */
 .champion-fx { position: absolute; inset: 0; }
-.champion-fx .backdrop { position: absolute; inset: 0; background: rgba(5, 4, 4, .92); border-radius: 34px; }
+.champion-fx .backdrop { position: absolute; inset: 0; background: rgba(5, 4, 4, .92); box-shadow: 0 0 0 4000px rgba(5, 4, 4, .92); }
 .champion-fx .arc {
   position: absolute; left: 50%; top: 640px; width: 1100px; height: 1100px;
   transform: translate(-50%, -50%);
@@ -371,6 +387,142 @@ svg.tag path { fill: none; stroke: var(--red); stroke-linecap: round; stroke-lin
   font-size: 84px; font-weight: 400; font-style: normal;
   padding: 10px 34px 4px; line-height: 1.1; letter-spacing: .02em;
   text-transform: uppercase;
+}
+
+/* ---------- Escena de show (un artista entre batallas) ----------
+   Tapa el cuadro: el cartel del artista en el centro y un fondo animado a juego con su cartel.
+   Llega hasta los bordes reales de la ventana (--ox / --oy los pone fit() en pantalla.js);
+   .show-in vuelve a ser el escenario de 1920×1080 para colocar las piezas. La monta buildShow(). */
+#stage.en-show .poster { visibility: hidden; }   /* el cuadro sigue ahí debajo, sin pintarse */
+#show {
+  position: absolute; z-index: 0;
+  left: calc(-1 * var(--ox, 0px)); right: calc(-1 * var(--ox, 0px));
+  top: calc(-1 * var(--oy, 0px)); bottom: calc(-1 * var(--oy, 0px));
+  overflow: hidden;
+  background: radial-gradient(ellipse 62% 58% at 50% 46%, #150807 0%, #070505 64%, #030303 100%);
+  --cy: 502px;        /* centro del cartel: el hueco entre el borde de arriba y la cinta */
+  --ry: var(--cy);    /* centro de los rayos */
+}
+#show[hidden] { display: none; }
+#show .show-in { position: absolute; left: var(--ox, 0px); top: var(--oy, 0px); width: 1920px; height: 1080px; }
+
+/* rayos que giran muy despacio, como un sol de cartel */
+#show .rays {
+  position: absolute; left: 960px; top: var(--ry);
+  width: 2800px; height: 2800px; margin: -1400px 0 0 -1400px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg,
+    rgba(230, 38, 28, .17) 0deg 4.7deg, rgba(230, 38, 28, 0) 5deg 14.7deg, rgba(230, 38, 28, .17) 15deg);
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 0%, #000 24%, transparent 80%);
+  mask-image: radial-gradient(circle closest-side, #000 0%, #000 24%, transparent 80%);
+  animation: show-rays 150s linear infinite;
+  will-change: transform;
+}
+@keyframes show-rays { to { transform: rotate(360deg); } }
+
+/* el nombre del artista pasando en filas (una palabra rellena, otra hueca), cada fila hacia un lado.
+   El bloque va un poco girado; layoutRows() le da el tamaño para cubrir la ventana. */
+#show .rows {
+  position: absolute; left: 960px; top: 540px;
+  transform: translate(-50%, -50%) rotate(-5deg);
+}
+#show .row { height: 200px; white-space: nowrap; }
+#show .track {
+  display: flex; flex: none; width: max-content;
+  animation: show-row 60s linear infinite;
+  will-change: transform;
+}
+#show .g { display: flex; flex: none; }
+#show .g span { flex: none; display: block; padding: 0 .15em; line-height: 200px; text-transform: uppercase; }
+#show .g .s { color: rgba(230, 38, 28, .34); }
+#show .g .o { color: transparent; -webkit-text-stroke: 3px rgba(230, 38, 28, .62); }
+@keyframes show-row { to { transform: translateX(-50%); } }
+
+/* arco rojo del cartel de ILLY, saliendo de detrás de la cinta (quieto: nada palpita tras la entrada) */
+#show .arc {
+  position: absolute; left: 960px; top: 1012px;
+  width: 1340px; height: 1340px; margin: -670px 0 0 -670px;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, var(--red) 0 91%, rgba(230, 38, 28, .45) 95.5%, rgba(230, 38, 28, 0) 100%);
+}
+
+/* el cartel: cae de golpe (enterShow) y luego flota despacio */
+#show .cartel {
+  position: absolute; left: 960px; top: var(--cy);
+  transform: translate(-50%, -50%) rotate(-2deg);
+}
+#show .float { position: relative; animation: show-float 7s ease-in-out infinite alternate; will-change: transform; }
+@keyframes show-float {
+  from { transform: translateY(-9px) rotate(.6deg); }
+  to   { transform: translateY(9px) rotate(-.6deg); }
+}
+#show .papel {
+  position: relative; overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(236, 228, 212, .16), 0 8px 22px rgba(0, 0, 0, .6), 0 44px 90px rgba(0, 0, 0, .8);
+}
+#show .papel img { display: block; height: 900px; width: auto; user-select: none; -webkit-user-drag: none; }
+/* destello que cruza el cartel de vez en cuando */
+#show .papel::after {
+  content: ''; position: absolute; top: -10%; bottom: -10%; left: -60%; width: 45%; pointer-events: none;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 10%, rgba(255, 255, 255, .3) 50%, rgba(255, 255, 255, 0) 90%);
+  transform: skewX(-14deg);
+  animation: show-shine 9s ease-in-out infinite;
+}
+@keyframes show-shine {
+  0%, 80% { transform: translateX(0) skewX(-14deg); }
+  100%    { transform: translateX(420%) skewX(-14deg); }
+}
+/* hojas de papel que asoman por detrás del cartel (solo en el tema rojo; el giro lo pone buildShow) */
+#show .hoja { position: absolute; inset: -12px; border-radius: 18px; display: none; }
+#show .hoja.h1 { background: var(--ink); box-shadow: 0 0 0 4px var(--red), 0 30px 60px rgba(0, 0, 0, .6); }
+#show .hoja.h2 {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .4 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    var(--red);
+  box-shadow: 0 24px 50px rgba(0, 0, 0, .55);
+}
+
+/* rótulo arriba a la izquierda, a la altura de la firma */
+#show .directo {
+  position: absolute; left: 70px; top: 10px;
+  display: flex; align-items: center; gap: 12px;
+  font-size: 24px; font-weight: 800; font-stretch: 112%; line-height: 1;
+  letter-spacing: .14em; text-transform: uppercase; white-space: nowrap;
+  color: var(--cream);
+}
+#show .directo i {
+  flex: none; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--red); box-shadow: 0 0 12px var(--red);
+  animation: show-dot 1.3s ease-in-out infinite;
+}
+@keyframes show-dot { 50% { opacity: .25; } }
+
+/* Tema 'noche' (ILLY): letra ancha en cursiva, arco rojo y los rayos saliendo del arco */
+#show.tema-noche { --ry: 1012px; }
+#show.tema-noche .g span { font: italic 900 168px/200px var(--font); font-stretch: 125%; letter-spacing: -.03em; }
+/* Tema 'rojo' (HENKKO, SANTOS): letra estrecha de cartel, filas separadas por rayas y hojas detrás */
+#show.tema-rojo .arc { display: none; }
+#show.tema-rojo .hoja { display: block; }
+#show.tema-rojo .row { border-top: 3px solid rgba(230, 38, 28, .3); }
+#show.tema-rojo .g span { font: 400 190px/197px 'Cartel', Impact, var(--font); letter-spacing: .01em; padding: 0 .12em; }
+
+/* Cortinilla del cambio de escena: una banda roja cruza la ventana (por debajo de la cinta) */
+.wipe {
+  position: absolute; z-index: 0;
+  left: calc(-1 * var(--ox, 0px) - 300px); right: calc(-1 * var(--ox, 0px) - 300px);
+  top: calc(-1 * var(--oy, 0px) - 10px); bottom: calc(-1 * var(--oy, 0px) - 10px);
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    var(--red);
+  box-shadow: 0 0 0 26px var(--ink), 0 0 0 40px var(--cream);
+  will-change: transform;
+}
+/* onda del golpe cuando cae el cartel */
+.shock {
+  position: absolute; border-radius: 50%;
+  border: 8px solid var(--cream);
+  pointer-events: none;
 }
 
 #hint {

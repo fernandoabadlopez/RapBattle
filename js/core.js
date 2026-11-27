@@ -6,6 +6,18 @@ const CB = (() => {
   const SIZES = [2, 4, 8, 16, 32];
   const ROUND_NAMES = { 32: 'DIECISEISAVOS', 16: 'OCTAVOS', 8: 'CUARTOS', 4: 'SEMIFINAL', 2: 'FINAL', 1: 'CAMPEÓN' };
 
+  /* Shows de los artistas que actúan entre batallas. Van fijos aquí (no se tocan el día del evento):
+     cada uno sale como un botón en el editor y, al pulsarlo, la pantalla cambia el cuadro por su show.
+     tema = el estilo de su cartel, para que el fondo animado vaya a juego:
+       'noche' → cartel negro con arco rojo y letra ancha en cursiva (ILLY)
+       'rojo'  → cartel de papel rojo con cajas negras y letra estrecha (HENKKO, SANTOS) */
+  const SHOWS = [
+    { id: 'illy',   name: 'ILLY',   tema: 'noche', img: 'Shows/Shows/C17B9101-A72F-43D3-97C5-0060A9284C3C.PNG' },
+    { id: 'henkko', name: 'HENKKO', tema: 'rojo',  img: 'Shows/Shows/2128A38D-CCCB-41A5-A6FE-A0926963E899.PNG' },
+    { id: 'santos', name: 'SANTOS', tema: 'rojo',  img: 'Shows/Shows/87A81125-2539-4AD7-AFAF-2189C3F705A7.PNG' },
+  ];
+  const showById = id => SHOWS.find(s => s.id === id) || null;
+
   const uid = () => Math.random().toString(36).slice(2, 10);
   const pad = n => String(n).padStart(2, '0');
   const defaultName = i => `BARBERO ${pad(i + 1)}`;
@@ -16,7 +28,7 @@ const CB = (() => {
       size: 16,
       tickerSpeed: 90,
       info: {
-        title: 'CRUCE DE BARBEROS',
+        title: 'RAP BATTLE',
         promo: 'EMPIRE BARBER\nEPICENTRO VOL 2',
         ml: '5 DE DICIEMBRE',
         mr: 'APERTURA PUERTAS 14H',
@@ -26,6 +38,7 @@ const CB = (() => {
       },
       showNames: true,
       sound: true,
+      show: null,   // id del show que está en pantalla (null = el cuadro)
       participants: Array.from({ length: 16 }, (_, i) => ({ id: uid(), name: defaultName(i), img: null })),
       results: {}
     };
@@ -39,8 +52,11 @@ const CB = (() => {
     if (s.info && s.info.promo === undefined && (s.info.tl || s.info.tr)) {
       out.info.promo = [s.info.tl, s.info.tr].filter(Boolean).join('\n');
     }
+    // el título antiguo por defecto pasa a ser el nuevo (si no se había personalizado)
+    if (out.info.title === 'CRUCE DE BARBEROS') out.info.title = d.info.title;
     if (!(out.tickerSpeed > 0)) out.tickerSpeed = d.tickerSpeed;
     if (!SIZES.includes(out.size)) out.size = 16;
+    out.show = showById(s.show) ? s.show : null;
     out.participants = Array.isArray(s.participants) ? s.participants.slice() : d.participants;
     resizeParticipants(out, out.size);
     out.results = s.results || {};
@@ -98,6 +114,7 @@ const CB = (() => {
   const seen = new Set();
   function signal(msg = {}) {
     msg.id = Date.now() + '-' + uid();
+    seen.add(msg.id);   // el aviso propio no se atiende aquí (la red de seguridad de listen lo vería)
     if (chan) chan.postMessage(msg);
     try { localStorage.setItem('cb-signal', JSON.stringify(msg)); } catch (e) { /* sin localStorage */ }
   }
@@ -107,12 +124,21 @@ const CB = (() => {
       seen.add(msg.id);
       fn(msg);
     };
+    const stored = () => {
+      try { return JSON.parse(localStorage.getItem('cb-signal') || 'null'); } catch (e) { return null; }
+    };
+    // el último aviso guardado es de antes de abrir esta página: no se repite al cargar
+    const last = stored();
+    if (last && last.id) seen.add(last.id);
     if (chan) chan.onmessage = e => handle(e.data);
     window.addEventListener('storage', e => {
       if (e.key === 'cb-signal' && e.newValue) {
         try { handle(JSON.parse(e.newValue)); } catch (err) { /* ignorar */ }
       }
     });
+    // Red de seguridad: si el aviso directo no llega (pasa en algunos navegadores y al abrir los
+    // archivos sin servidor), se mira el último aviso guardado dos veces por segundo
+    setInterval(() => handle(stored()), 500);
   }
 
   /* ---------- Lógica del cuadro ---------- */
@@ -223,7 +249,7 @@ const CB = (() => {
   }
 
   return {
-    SIZES, ROUND_NAMES, uid, defaultName, defaultState, normalize, setSize,
+    SIZES, ROUND_NAMES, SHOWS, showById, uid, defaultName, defaultState, normalize, setSize,
     load, save, signal, listen,
     rounds, rkey, entrant, person, match, setResult, champion, currentRound, roundName,
     tearLine, tearClips, seeded, esc

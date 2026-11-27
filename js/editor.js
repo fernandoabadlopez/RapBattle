@@ -233,6 +233,34 @@
     toast('Sorteo hecho');
   });
 
+  /* ---------- Escenas: el cuadro o el show de un artista ---------- */
+  const BRACKET_ICON = `<svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M6 10H18V24H6M6 36H18V50H6M18 17H27V43H18M54 10H42V24H54M54 36H42V50H54M42 17H33V43H42M27 30H33"/></svg>`;
+  function renderScenes() {
+    const cur = CB.showById(state.show);
+    const btn = (id, label, thumb, on, kind) =>
+      `<button type="button" class="scene${on ? ' on' : ''}" data-scene="${id}" aria-pressed="${on}">
+        <span class="th">${thumb}</span><b>${esc(label)}</b><small>${on ? 'En pantalla' : kind}</small>
+      </button>`;
+    $('#scenes').innerHTML = btn('', 'Cuadro', BRACKET_ICON, !cur, 'Torneo') +
+      CB.SHOWS.map(s => btn(s.id, s.name, `<img src="${esc(s.img)}" alt="">`, cur === s, 'Show')).join('');
+  }
+  $('#scenes').addEventListener('click', e => {
+    const b = e.target.closest('[data-scene]');
+    if (!b) return;
+    const id = b.dataset.scene || null;
+    if (id === (state.show || null)) return;
+    state.show = id;
+    renderScenes();
+    commit({ now: true });
+  });
+  // marcar un ganador (o repetir su efecto) devuelve la pantalla al cuadro: el efecto se ve ahí
+  function backToBracket() {
+    if (!state.show) return;
+    state.show = null;
+    renderScenes();
+  }
+
   /* ---------- Cruces ---------- */
   function rowHTML(p, r, m, side, mt) {
     if (!p) return `<div class="mrow tbd"><div class="thumb">${Cards.cromo(null, 30)}</div><div class="nm">Esperando ganador…</div></div>`;
@@ -275,6 +303,7 @@
       const r = +g.dataset.r, m = +g.dataset.m, w = +g.dataset.w;
       CB.setResult(state, r, m, w);
       renderRounds();
+      backToBracket();
       commit({ event: { r, m, w, size: state.size } });
       return;
     }
@@ -293,13 +322,19 @@
     if (rp) {
       const [r, m] = rp.dataset.replay.split('-').map(Number);
       const w = CB.match(state, r, m).w;
-      if (w !== null) commit({ event: { r, m, w, size: state.size } });
+      if (w !== null) { backToBracket(); commit({ event: { r, m, w, size: state.size } }); }
     }
   });
 
   /* ---------- Barra superior ---------- */
   $('#openScreen').addEventListener('click', () => {
     window.open('pantalla.html', 'cruce-pantalla', 'popup=yes,width=1280,height=720');
+  });
+
+  // Recarga la pantalla a distancia (por si se queda rara): vuelve tal como esté el torneo o el show
+  $('#reloadScreen').addEventListener('click', () => {
+    CB.signal({ reload: true });
+    toast('Pantalla recargada');
   });
 
   $('#resetResults').addEventListener('click', () => {
@@ -346,6 +381,7 @@
   function renderAll() {
     renderTorneo();
     renderParticipants();
+    renderScenes();
     renderRounds();
   }
   renderAll();

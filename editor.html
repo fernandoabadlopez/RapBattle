@@ -12,6 +12,7 @@
     <div class="brand"><b>CRUCE</b><span>✶</span><em>Editor</em></div>
     <div class="actions">
       <button class="btn primary" id="openScreen">Abrir pantalla ↗</button>
+      <button class="btn" id="reloadScreen" title="Recarga la pantalla desde aquí, sin tener que ir a ella">Recargar pantalla</button>
       <button class="btn" id="exportBtn">Exportar copia</button>
       <label class="btn" for="importFile">Importar copia</label>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
@@ -30,10 +31,6 @@
         <p class="help" id="sizeHelp"></p>
       </div>
 
-      <div class="field">
-        <label class="lbl" for="f-promo">Promotores · franja deslizante (uno por línea)</label>
-        <textarea id="f-promo" data-info="promo" rows="4" placeholder="EMPIRE BARBER&#10;EPICENTRO VOL 2"></textarea>
-      </div>
       <div class="field">
         <label class="lbl" for="tickerSpeed">Velocidad de la franja <span id="speedVal"></span></label>
         <input type="range" id="tickerSpeed" min="30" max="240" step="10">
@@ -77,6 +74,11 @@
       <div class="preview">
         <iframe id="preview" src="pantalla.html?preview=1" title="Vista previa de la pantalla"></iframe>
       </div>
+      <!-- Botonera de escenas: el cuadro o el show de un artista (lista fija en js/core.js → SHOWS) -->
+      <h2>Shows</h2>
+      <p class="help">Entre batallas: pulsa un artista y la pantalla cambia el cuadro por su show. <b>Cuadro</b> vuelve al torneo tal como estaba.</p>
+      <div class="scenes" id="scenes"></div>
+
       <h2>Cruces</h2>
       <p class="help">Pulsa <b>GANA</b> en el ganador: en la pantalla el cromo del rival se corta y queda roto, y el ganador se pinta como un grafiti en la siguiente ronda.</p>
       <div id="rounds"></div>
