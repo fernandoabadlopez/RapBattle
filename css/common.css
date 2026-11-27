@@ -89,6 +89,7 @@
   border-radius: 6px;
   overflow: hidden;
   box-shadow: 0 0 0 2px rgba(236, 228, 212, .85), 0 10px 24px rgba(0, 0, 0, .55);
+  container-type: inline-size;   /* lo de dentro se mide en "cqw" (centésimas del ancho del cromo) */
 }
 .cromo img {
   position: absolute; inset: 0;
@@ -185,3 +186,91 @@
 .torn.fresh .piece .cromo img,
 .torn.fresh .piece .cromo .ph,
 .torn.fresh .piece .paper { filter: none; }
+
+/* ---------- Cartel: la plantilla de tarjeta de cada participante ----------
+   Como los carteles de la serie: papel rojo gastado, banda negra con el nombre en Impact, la
+   foto en blanco y negro y un pie con el número. La monta Cards.cromo() en cards.js.
+   Todas las medidas van en cqw (1cqw = 1% del ancho de la tarjeta), así la misma tarjeta sirve
+   desde la miniatura del editor hasta la del campeón sin calcular nada. */
+.cromo.c-cartel { background: #ee2419; }
+.cromo.c-cartel .c-in {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  padding: 3cqw 3.2cqw 3.2cqw;
+}
+/* rótulos pequeños del evento (salen de los textos del torneo): la edición arriba a la
+   izquierda (.izq) y la zona bajo el nombre, a la derecha */
+.cromo.c-cartel .c-mt {
+  flex: none;
+  display: flex; justify-content: flex-end; gap: 2cqw;
+  padding: .6cqw .4cqw 1.8cqw;
+  font: 3.6cqw/1 'Cartel', Impact, var(--font);
+  color: var(--ink);
+  text-transform: uppercase; white-space: nowrap; overflow: hidden;
+}
+.cromo.c-cartel .c-mt.izq { justify-content: flex-start; }
+.cromo.c-cartel .c-band + .c-mt { padding-top: 1.8cqw; }
+.cromo.c-cartel .c-band {
+  flex: none; height: 23cqw;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 1.6cqw;
+  background: var(--ink);
+}
+.cromo.c-cartel .c-band + .c-foto { margin-top: 3cqw; }
+.cromo.c-cartel .c-nm { display: block; width: 100%; height: 70%; overflow: visible; }   /* visible: las tildes sobresalen */
+.cromo.c-cartel .c-nm.two { height: 88%; }
+.cromo.c-cartel .c-nm text { font: 100px 'Cartel', Impact, var(--font); fill: var(--red); }
+.cromo.c-cartel .c-foto { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--ink); }
+/* la foto del móvil tal cual: aquí se pasa a blanco y negro con contraste, como en los carteles */
+.cromo.c-cartel .c-foto img { object-position: 50% 22%; filter: grayscale(1) contrast(1.22) brightness(.94); }
+/* todavía sin foto: micro sobre el arco rojo */
+.cromo.c-cartel .c-foto.vacia { background: radial-gradient(circle at 50% 122%, var(--red) 0 54%, rgba(230, 38, 28, 0) 56%), var(--ink); }
+.cromo.c-cartel .c-foto.vacia::after {
+  content: ''; position: absolute; left: 50%; top: 44%;
+  width: 38cqw; height: 38cqw; transform: translate(-50%, -50%);
+  color: var(--cream); opacity: .92;
+  background: var(--mic-shade) center / 100% 100% no-repeat, currentColor;
+  -webkit-mask: var(--mic-shape) center / 100% 100% no-repeat;
+  mask: var(--mic-shape) center / 100% 100% no-repeat;
+}
+.cromo.c-cartel .c-foot {
+  flex: none; margin-top: 3cqw; height: 10.5cqw;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 2.8cqw;
+  background: var(--ink); color: var(--red);
+  font: 7.8cqw/1 'Cartel', Impact, var(--font);
+  text-transform: uppercase; white-space: nowrap;
+}
+/* textura de impresión: vetas y grano oscuros sobre todo el cartel… */
+.cromo.c-cartel .c-paper {
+  position: absolute; inset: 0; pointer-events: none;
+  mix-blend-mode: multiply; opacity: .3;
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.012 .5' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .9 0 0 0 -.28'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+/* …y motas claras de papel gastado, con los bordes algo quemados */
+.cromo.c-cartel .c-worn {
+  position: absolute; inset: 0; pointer-events: none;
+  border-radius: inherit; opacity: .5;
+  box-shadow: inset 0 0 5cqw rgba(0, 0, 0, .45);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .9  0 0 0 0 .85  0 0 0 4 -2.55'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+/* Tarjetas pequeñas: sin la letra menuda, que no se leería… */
+@container (max-width: 149px) {
+  .cromo.c-cartel .c-mt, .cromo.c-cartel .c-foot { display: none; }
+  .cromo.c-cartel .c-in { padding: 3.6cqw; }
+  .cromo.c-cartel .c-band { height: 25cqw; }
+  .cromo.c-cartel .c-foto { margin-top: 3.6cqw; }
+}
+/* …y en miniatura (filas del editor), solo la foto */
+@container (max-width: 59px) {
+  .cromo.c-cartel .c-band, .cromo.c-cartel .c-paper, .cromo.c-cartel .c-worn { display: none; }
+  .cromo.c-cartel .c-in { padding: 0; }
+  .cromo.c-cartel .c-foto, .cromo.c-cartel .c-band + .c-foto { margin-top: 0; }
+}
+/* Eliminado (cromo roto): el cartel entero se apaga; recién cortado sigue vivo */
+.torn .piece .cromo.c-cartel { filter: saturate(.4) brightness(.58); transition: filter .9s ease; }
+.torn.fresh .piece .cromo.c-cartel { filter: none; }
+.torn .piece .cromo.c-cartel .c-foto img,
+.torn.fresh .piece .cromo.c-cartel .c-foto img { filter: grayscale(1) contrast(1.22) brightness(.94); }

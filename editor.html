@@ -21,68 +21,81 @@
   </header>
 
   <main>
-    <!-- Columna 1: torneo -->
-    <section class="panel" id="torneo">
-      <h2>Torneo</h2>
-
-      <div class="field">
-        <span class="lbl">Participantes</span>
-        <div class="seg" id="sizeSeg"></div>
-        <p class="help" id="sizeHelp"></p>
-      </div>
-
-      <div class="field">
-        <label class="lbl" for="tickerSpeed">Velocidad de la franja <span id="speedVal"></span></label>
-        <input type="range" id="tickerSpeed" min="30" max="240" step="10">
-      </div>
-
-      <div class="field">
-        <label class="lbl" for="f-title">Título</label>
-        <input id="f-title" data-info="title">
-      </div>
-      <div class="grid2">
-        <div class="field"><label class="lbl" for="f-ml">Bajo título izq.</label><input id="f-ml" data-info="ml"></div>
-        <div class="field"><label class="lbl" for="f-mr">Bajo título der.</label><input id="f-mr" data-info="mr"></div>
-        <div class="field"><label class="lbl" for="f-bl">Abajo izquierda</label><input id="f-bl" data-info="bl"></div>
-        <div class="field"><label class="lbl" for="f-br">Abajo derecha</label><input id="f-br" data-info="br"></div>
-      </div>
-      <div class="field">
-        <label class="lbl" for="f-bc">Abajo centro</label>
-        <textarea id="f-bc" data-info="bc" rows="2"></textarea>
-      </div>
-
-      <label class="check"><input type="checkbox" id="showNames"> Mostrar nombres bajo los cromos</label>
-      <label class="check"><input type="checkbox" id="sound"> Sonidos de los efectos (corte y espray)</label>
-    </section>
-
-    <!-- Columna 2: participantes -->
-    <section class="panel" id="participantes">
-      <div class="panel-head">
-        <h2>Participantes <span id="pCount"></span></h2>
-        <div class="tools">
-          <label class="btn small" for="bulkFiles">Cargar varios cromos</label>
-          <input type="file" id="bulkFiles" accept="image/*" multiple hidden>
-          <button class="btn small" id="shuffle">Sorteo aleatorio</button>
-        </div>
-      </div>
-      <p class="help">Arrastra una imagen encima de cada cromo o haz clic para elegirla. Las flechas cambian el orden del cuadro. Con "Cargar varios" se rellenan en orden los cromos vacíos y el nombre sale del archivo.</p>
-      <div id="pGrid"></div>
-    </section>
-
-    <!-- Columna 3: vista previa + cruces -->
-    <section class="panel" id="cruces">
+    <!-- EN DIRECTO · columna 1: lo que se ve ahora, el mando de la batalla en pantalla y los shows -->
+    <div id="directo">
       <div class="preview">
         <iframe id="preview" src="pantalla.html?preview=1" title="Vista previa de la pantalla"></iframe>
       </div>
-      <!-- Botonera de escenas: el cuadro o el show de un artista (lista fija en js/core.js → SHOWS) -->
-      <h2>Shows</h2>
-      <p class="help">Entre batallas: pulsa un artista y la pantalla cambia el cuadro por su show. <b>Cuadro</b> vuelve al torneo tal como estaba.</p>
-      <div class="scenes" id="scenes"></div>
 
+      <!-- Mando de lo que hay en pantalla: con una batalla presentada, quién rapea y quién gana -->
+      <section class="panel" id="ahora">
+        <h2>En pantalla</h2>
+        <div id="now"></div>
+      </section>
+
+      <!-- Botonera de escenas: el cuadro o el show de un artista (lista fija en js/core.js → SHOWS) -->
+      <section class="panel" id="escenas">
+        <h2>Shows</h2>
+        <div class="scenes" id="scenes"></div>
+        <p class="help">Entre batallas: pulsa un artista y la pantalla cambia el cuadro por su show. <b>Cuadro</b> vuelve al torneo.</p>
+      </section>
+    </div>
+
+    <!-- EN DIRECTO · columna 2 (la ancha): los cruces -->
+    <section class="panel" id="cruces">
       <h2>Cruces</h2>
-      <p class="help">Pulsa <b>GANA</b> en el ganador: en la pantalla el cromo del rival se corta y queda roto, y el ganador se pinta como un grafiti en la siguiente ronda.</p>
+      <p class="help">Antes de empezar una batalla, <b>Presentar batalla</b> saca en la pantalla a los dos raperos cara a cara. Durante la batalla, <b>🎤 Rapea</b> marca quién tiene el turno (también con las flechas <b>←</b> <b>→</b>; <b>↓</b> lo quita). Al terminar, pulsa <b>GANA</b> en el ganador: la pantalla vuelve al cuadro, el cromo del rival se corta y queda roto, y el ganador pasa a la siguiente ronda.</p>
       <div id="rounds"></div>
     </section>
+
+    <!-- PREPARACIÓN · columna 3 (estrecha): lo que se deja listo antes de empezar -->
+    <div id="prep">
+      <section class="panel" id="participantes">
+        <div class="panel-head">
+          <h2>Participantes <span id="pCount"></span></h2>
+          <div class="tools">
+            <label class="btn small" for="bulkFiles">Cargar varios cromos</label>
+            <input type="file" id="bulkFiles" accept="image/*" multiple hidden>
+            <button class="btn small" id="shuffle">Sorteo aleatorio</button>
+          </div>
+        </div>
+        <p class="help">Arrastra una imagen sobre cada participante o haz clic en su miniatura. Las flechas cambian el orden del cuadro. Con "Cargar varios" se rellenan en orden los huecos vacíos y el nombre sale del archivo.</p>
+        <div id="pGrid"></div>
+      </section>
+
+      <section class="panel" id="torneo">
+        <h2>Torneo</h2>
+
+        <div class="field">
+          <span class="lbl">Participantes</span>
+          <div class="seg" id="sizeSeg"></div>
+          <p class="help" id="sizeHelp"></p>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="tickerSpeed">Velocidad de la franja <span id="speedVal"></span></label>
+          <input type="range" id="tickerSpeed" min="30" max="240" step="10">
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="f-title">Título</label>
+          <input id="f-title" data-info="title">
+        </div>
+        <div class="grid2">
+          <div class="field"><label class="lbl" for="f-ml">Bajo título izq.</label><input id="f-ml" data-info="ml"></div>
+          <div class="field"><label class="lbl" for="f-mr">Bajo título der.</label><input id="f-mr" data-info="mr"></div>
+          <div class="field"><label class="lbl" for="f-bl">Abajo izquierda</label><input id="f-bl" data-info="bl"></div>
+          <div class="field"><label class="lbl" for="f-br">Abajo derecha</label><input id="f-br" data-info="br"></div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="f-bc">Abajo centro</label>
+          <textarea id="f-bc" data-info="bc" rows="2"></textarea>
+        </div>
+
+        <label class="check"><input type="checkbox" id="showNames"> Mostrar nombres bajo los cromos</label>
+        <label class="check"><input type="checkbox" id="sound"> Sonidos de los efectos (corte y espray)</label>
+      </section>
+    </div>
   </main>
 
   <div id="toast"></div>

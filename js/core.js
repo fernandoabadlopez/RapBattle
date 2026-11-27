@@ -8,13 +8,26 @@ const CB = (() => {
 
   /* Shows de los artistas que actúan entre batallas. Van fijos aquí (no se tocan el día del evento):
      cada uno sale como un botón en el editor y, al pulsarlo, la pantalla cambia el cuadro por su show.
+     Los carteles están en shows_images/, con el nombre de cada artista.
      tema = el estilo de su cartel, para que el fondo animado vaya a juego:
-       'noche' → cartel negro con arco rojo y letra ancha en cursiva (ILLY)
-       'rojo'  → cartel de papel rojo con cajas negras y letra estrecha (HENKKO, SANTOS) */
+       'noche' → cartel negro con arco rojo (casi todos)
+       'rojo'  → cartel de papel rojo con cajas negras y letra estrecha (SANTOS)
+     letra (solo en 'noche') = la del nombre en su cartel, que es la que pasa por el fondo:
+       sin poner          → ancha en cursiva (FEVAH, RAWEL…)
+       'estrecha'         → estrecha y recta, para nombres largos (ELANTIALANTE, ANTÍDOTO VERBAL)
+       'estrecha-cursiva' → estrecha e inclinada (WANTED ON BLOCK)
+     Para añadir, quitar o reordenar shows basta con tocar esta lista. */
   const SHOWS = [
-    { id: 'illy',   name: 'ILLY',   tema: 'noche', img: 'Shows/Shows/C17B9101-A72F-43D3-97C5-0060A9284C3C.PNG' },
-    { id: 'henkko', name: 'HENKKO', tema: 'rojo',  img: 'Shows/Shows/2128A38D-CCCB-41A5-A6FE-A0926963E899.PNG' },
-    { id: 'santos', name: 'SANTOS', tema: 'rojo',  img: 'Shows/Shows/87A81125-2539-4AD7-AFAF-2189C3F705A7.PNG' },
+    { id: 'wanted-on-block', name: 'WANTED ON BLOCK', tema: 'noche', letra: 'estrecha-cursiva', img: 'shows_images/wanted-on-block.jpeg' },
+    { id: 'fevah',           name: 'FEVAH',           tema: 'noche', img: 'shows_images/fevah.jpeg' },
+    { id: 'elantialante',    name: 'ELANTIALANTE',    tema: 'noche', letra: 'estrecha', img: 'shows_images/elantialante.jpeg' },
+    { id: 'rawel',           name: 'RAWEL',           tema: 'noche', img: 'shows_images/rawel.jpeg' },
+    { id: 'owen',            name: 'OWEN',            tema: 'noche', img: 'shows_images/owen.jpeg' },
+    { id: 'santos',          name: 'SANTOS',          tema: 'rojo',  img: 'shows_images/santos.jpeg' },
+    { id: 'antidoto-verbal', name: 'ANTÍDOTO VERBAL', tema: 'noche', letra: 'estrecha', img: 'shows_images/antidoto-verbal.jpeg' },
+    { id: 'emby',            name: 'EMBY',            tema: 'noche', img: 'shows_images/emby.jpeg' },
+    { id: 'bala50',          name: 'BALA50',          tema: 'noche', img: 'shows_images/bala50.jpeg' },
+    { id: 'uzi',             name: 'UZI',             tema: 'noche', img: 'shows_images/uzi.jpeg' },
   ];
   const showById = id => SHOWS.find(s => s.id === id) || null;
 
@@ -39,6 +52,8 @@ const CB = (() => {
       showNames: true,
       sound: true,
       show: null,   // id del show que está en pantalla (null = el cuadro)
+      vs: null,     // batalla que se está presentando en pantalla, como 'ronda-cruce' (null = ninguna)
+      vsTurn: null, // quién rapea ahora en esa batalla: 0 = el de la izquierda, 1 = el de la derecha, null = nadie
       participants: Array.from({ length: 16 }, (_, i) => ({ id: uid(), name: defaultName(i), img: null })),
       results: {}
     };
@@ -57,6 +72,9 @@ const CB = (() => {
     if (!(out.tickerSpeed > 0)) out.tickerSpeed = d.tickerSpeed;
     if (!SIZES.includes(out.size)) out.size = 16;
     out.show = showById(s.show) ? s.show : null;
+    // en pantalla solo hay una cosa a la vez: un show, una batalla presentada o el cuadro
+    out.vs = !out.show && typeof s.vs === 'string' && /^\d+-\d+$/.test(s.vs) ? s.vs : null;
+    out.vsTurn = out.vs && (s.vsTurn === 0 || s.vsTurn === 1) ? s.vsTurn : null;
     out.participants = Array.isArray(s.participants) ? s.participants.slice() : d.participants;
     resizeParticipants(out, out.size);
     out.results = s.results || {};
@@ -76,6 +94,8 @@ const CB = (() => {
     resizeParticipants(state, size);
     state.size = size;
     state.results = {};
+    state.vs = null;
+    state.vsTurn = null;
   }
 
   /* ---------- IndexedDB ---------- */
@@ -188,6 +208,27 @@ const CB = (() => {
     return ROUND_NAMES[state.size >> r] || '';
   }
 
+  /* Escena que toca en pantalla según el estado (null = el cuadro):
+       { kind: 'show', show }             → el show de un artista
+       { kind: 'vs', r, m, a, b, turn }   → la presentación de una batalla (a y b son los dos participantes;
+                                            turn = quién rapea ahora: 0 = a, 1 = b, null = nadie)
+     key identifica la escena: si cambia, la pantalla hace la transición (el turno no forma parte: cambiar
+     de turno no vuelve a presentar la batalla). */
+  function scene(state) {
+    const show = showById(state.show);
+    if (show) return { kind: 'show', key: 'show:' + show.id, show };
+    if (typeof state.vs === 'string') {
+      const [r, m] = state.vs.split('-').map(Number);
+      if (r >= 0 && r < rounds(state.size) && m >= 0 && m < (state.size >> (r + 1))) {
+        const mt = match(state, r, m);
+        const a = mt.a && person(state, mt.a), b = mt.b && person(state, mt.b);
+        const turn = state.vsTurn === 0 || state.vsTurn === 1 ? state.vsTurn : null;
+        if (a && b) return { kind: 'vs', key: `vs:${r}-${m}:${a.id}:${b.id}`, r, m, a, b, turn };
+      }
+    }
+    return null;
+  }
+
   /* RNG con semilla para que el rasgado de cada cromo sea siempre igual */
   function seeded(str) {
     let h = 2166136261;
@@ -251,7 +292,7 @@ const CB = (() => {
   return {
     SIZES, ROUND_NAMES, SHOWS, showById, uid, defaultName, defaultState, normalize, setSize,
     load, save, signal, listen,
-    rounds, rkey, entrant, person, match, setResult, champion, currentRound, roundName,
+    rounds, rkey, entrant, person, match, setResult, champion, currentRound, roundName, scene,
     tearLine, tearClips, seeded, esc
   };
 })();

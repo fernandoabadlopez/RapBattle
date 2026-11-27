@@ -17,6 +17,17 @@
     <filter id="strike-mist" x="-10%" y="-80%" width="120%" height="260%">
       <feGaussianBlur stdDeviation="2.2"/>
     </filter>
+    <!-- Presentación de batalla (muro): borde ondulado del "VS" a espray -->
+    <filter id="vs-rough" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="3" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <!-- funde las letras del VS con sus chorretones (desenfoca y vuelve a recortar el borde): la pintura
+         sale de la letra con una curva en vez de con una esquina -->
+    <filter id="vs-goo" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4"/>
+      <feColorMatrix mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/>
+    </filter>
   </svg>
 
   <div id="stage">

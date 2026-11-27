@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo · Presentación de batalla (5 propuestas)</title>
+  <!-- DEMO: cinco propuestas para la pantalla "empieza una batalla" (los dos raperos cara a cara).
+       Son fotogramas fijos a 1920×1080; se elige con ?p=1 … ?p=5. De aquí salen los PNG de demo/.
+       No forma parte de la pantalla real; se puede borrar. Los cromos son de ejemplo (carteles de Shows/). -->
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    html, body { margin: 0; background: #000; }
+    #stage {
+      position: relative; width: 1920px; height: 1080px; overflow: hidden;
+      font-family: var(--font); color: var(--cream); background: #050404;
+    }
+    /* grano de impresión por encima de todo, como en la pantalla real */
+    #stage::after {
+      content: ''; position: absolute; inset: 0; z-index: 20; pointer-events: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .96  0 0 0 0 .9  0 0 0 .7 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+      mix-blend-mode: overlay; opacity: .22;
+    }
+    .p { position: absolute; inset: 0; display: none; overflow: hidden; }
+    .p.on { display: block; }
+
+    /* franja de patrocinadores y firma (fijas, solo para que el encuadre sea el real) */
+    .cinta {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 76px; z-index: 10;
+      background: var(--red);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 40px;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, .4), 0 -8px 24px rgba(0, 0, 0, .45);
+    }
+    .cinta img { height: 48px; width: auto; }
+    .cinta img.tall { height: 68px; }
+    .cinta img.wide { height: 32px; }
+    .firma {
+      position: absolute; right: 70px; top: 8px; z-index: 11;
+      font-family: var(--font-firma); font-size: 26px; line-height: 1; font-weight: 400;
+      letter-spacing: -.01em; color: #fff; white-space: nowrap;
+    }
+    .firma img { height: 1.05em; width: auto; vertical-align: calc(-.222 * 1.05em); margin-left: .12em; filter: brightness(0) invert(1); }
+    .firma.oscura { color: var(--ink); }
+    .firma.oscura img { filter: none; }
+
+    .card { position: absolute; overflow: hidden; border-radius: 12px; }
+    .card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .impact { font-family: 'Cartel', Impact, var(--font); font-weight: 400; text-transform: uppercase; line-height: .9; white-space: nowrap; }
+    .ancha { font-style: italic; font-weight: 900; font-stretch: 125%; text-transform: uppercase; line-height: 1; white-space: nowrap; }
+    .tag { font-family: var(--font-tag); font-weight: 400; text-transform: uppercase; line-height: 1; white-space: nowrap; }
+
+    /* ============ 1 · CHOQUE: la pantalla partida por un rasgón ============ */
+    .p1 { background: radial-gradient(ellipse 60% 70% at 78% 45%, #1a0a08 0%, #050404 70%); }
+    .p1 .papel, .p1 .rojo { position: absolute; inset: 0; }
+    .p1 .papel { background: #efe7d6; transform: translateX(20px); }
+    .p1 .rojo {
+      background:
+        radial-gradient(circle, rgba(0, 0, 0, .16) 0 3.2px, transparent 3.6px) 0 0 / 16px 16px,
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+        var(--red);
+    }
+    .p1 .card { width: 468px; height: 640px; top: 138px; }
+    .p1 .card.a { left: 176px; transform: rotate(-5deg); box-shadow: 0 0 0 6px var(--cream), 18px 20px 0 6px var(--ink), 0 40px 70px rgba(0, 0, 0, .45); }
+    .p1 .card.b { right: 176px; transform: rotate(5deg); box-shadow: 0 0 0 6px var(--cream), -18px 20px 0 6px var(--red), 0 40px 70px rgba(0, 0, 0, .7); }
+    .p1 .nombre { position: absolute; top: 826px; width: 760px; text-align: center; font-size: 150px; }
+    .p1 .nombre.a { left: 30px; color: var(--ink); }
+    .p1 .nombre.b { right: 30px; color: var(--red); }
+    .p1 .golpe { position: absolute; left: 960px; top: 462px; width: 0; height: 0; }
+    .p1 .golpe i { position: absolute; left: 0; top: 0; }
+    .p1 .golpe .b1 { width: 560px; height: 500px; margin: -250px 0 0 -280px; background: var(--cream); }
+    .p1 .golpe .b2 { width: 514px; height: 454px; margin: -227px 0 0 -257px; background: var(--ink); }
+    .p1 .vs {
+      position: absolute; left: 0; top: 0; transform: translate(-50%, -52%) rotate(-7deg);
+      font-size: 250px; letter-spacing: -.06em; color: var(--cream);
+      text-shadow: 10px 10px 0 var(--red);
+      padding-right: .08em;
+    }
+    .p1 .ronda {
+      position: absolute; left: 50%; top: 30px; transform: translateX(-50%) rotate(-1.5deg);
+      background: var(--ink); color: var(--cream); box-shadow: 0 0 0 4px var(--red);
+      font-size: 36px; padding: 12px 26px 10px; letter-spacing: .01em;
+    }
+    .p1 .ronda b { color: var(--red); font-weight: 900; }
+
+    /* ============ 2 · MURO: carteles pegados y VS a espray ============ */
+    .p2 .wall { position: absolute; left: 0; top: 0; }
+    .p2 .pegado { position: absolute; padding: 14px; background: #e4dac4; box-shadow: 0 2px 0 rgba(0, 0, 0, .5), 0 22px 40px rgba(0, 0, 0, .65); }
+    .p2 .pegado img { display: block; width: 440px; height: 602px; object-fit: cover; }
+    .p2 .pegado.a { left: 196px; top: 118px; transform: rotate(-3.5deg); }
+    .p2 .pegado.b { right: 196px; top: 132px; transform: rotate(3deg); }
+    .p2 .pegado i { position: absolute; width: 120px; height: 38px; background: rgba(236, 228, 212, .5); box-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
+    .p2 .pegado i.t1 { left: -44px; top: -8px; transform: rotate(-38deg); }
+    .p2 .pegado i.t2 { right: -44px; top: -8px; transform: rotate(38deg); }
+    .p2 .pegado i.t3 { left: -40px; bottom: -6px; transform: rotate(35deg); }
+    .p2 .pegado i.t4 { right: -40px; bottom: -6px; transform: rotate(-35deg); }
+    .p2 .spray { position: absolute; left: 960px; top: 410px; width: 0; height: 0; }
+    .p2 .spray span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) rotate(-6deg); font-size: 470px; color: var(--red); padding: 0 .1em; }
+    .p2 .spray .mist { filter: blur(26px); opacity: .6; }
+    .p2 .spray .ink { filter: url(#rough); }
+    .p2 .drip { position: absolute; background: var(--red); border-radius: 0 0 50% 50% / 0 0 12px 12px; }
+    .p2 .drip::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 150%; aspect-ratio: 1; border-radius: 50%; background: var(--red); transform: translateX(-50%); }
+    .p2 .mota { position: absolute; border-radius: 50%; background: var(--red); }
+    .p2 .firmaTag { position: absolute; top: 800px; width: 640px; text-align: center; font-size: 124px; color: var(--cream); text-shadow: 0 4px 0 rgba(0, 0, 0, .6); }
+    .p2 .firmaTag.a { left: 110px; transform: rotate(-4deg); }
+    .p2 .firmaTag.b { right: 110px; transform: rotate(3deg); }
+    .p2 .raya { position: absolute; top: 912px; width: 520px; height: 60px; overflow: visible; }
+    .p2 .raya.a { left: 170px; transform: rotate(-4deg); }
+    .p2 .raya.b { right: 170px; transform: rotate(3deg); }
+    .p2 .raya path { fill: none; stroke: var(--red); stroke-width: 12; stroke-linecap: round; filter: url(#rough2); }
+    .p2 .plantilla {
+      position: absolute; left: 50%; top: 34px; transform: translateX(-50%) rotate(-1.2deg);
+      font-size: 58px; letter-spacing: .16em; color: rgba(236, 228, 212, .86);
+      filter: url(#rough2);
+    }
+    .p2 .garabato { position: absolute; font-size: 44px; color: var(--red); opacity: .9; }
+
+    /* ============ 3 · VELADA: cartel de combate impreso a dos tintas ============ */
+    .p3 { background: #100b08; }
+    .p3 .hoja {
+      position: absolute; left: 0; right: 0; top: 0; bottom: 76px;
+      background:
+        radial-gradient(ellipse 75% 75% at 50% 50%, rgba(120, 78, 30, 0) 45%, rgba(96, 60, 22, .5) 100%),
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .5 -.12'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+        #e6d9bd;
+      color: var(--ink);
+    }
+    .p3 .marco { position: absolute; inset: 46px 26px 26px; border: 7px solid var(--ink); }   /* arriba deja sitio a la firma */
+    .p3 .marco::after { content: ''; position: absolute; inset: 9px; border: 2px solid var(--ink); }
+    .p3 .arriba { position: absolute; left: 0; right: 0; top: 80px; text-align: center; font-size: 28px; font-weight: 800; font-stretch: 112%; letter-spacing: .22em; text-transform: uppercase; }
+    .p3 .arriba b { color: var(--red); margin: 0 .5em; }
+    .p3 .titular { position: absolute; left: 0; right: 0; top: 120px; text-align: center; font-size: 122px; color: var(--red); letter-spacing: .01em; }
+    .p3 .regla { position: absolute; left: 90px; right: 90px; height: 8px; background: var(--ink); }
+    .p3 .regla::after { content: ''; position: absolute; left: 0; right: 0; top: 14px; height: 2px; background: var(--ink); }
+    .p3 .regla.r1 { top: 240px; }
+    .p3 .regla.r2 { top: 902px; }
+    .p3 .regla.r2::after { top: -8px; }
+    .p3 .card { width: 438px; height: 600px; top: 276px; border-radius: 0; box-shadow: 0 0 0 7px var(--ink); mix-blend-mode: multiply; }
+    .p3 .card img { filter: contrast(1.12) saturate(1.05); }
+    .p3 .card.a { left: 118px; }
+    .p3 .card.b { right: 118px; }
+    .p3 .centro { position: absolute; left: 600px; right: 600px; top: 276px; height: 600px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+    .p3 .centro .n { font-size: 176px; color: var(--ink); }
+    .p3 .centro .n.b { color: var(--red); }
+    .p3 .sello { position: relative; width: 250px; height: 250px; flex: none; display: grid; place-items: center; }
+    .p3 .sello i { position: absolute; inset: 0; background: var(--ink); }
+    .p3 .sello span { position: relative; font-size: 120px; color: #e6d9bd; transform: rotate(-8deg); padding-right: .06em; }
+    .p3 .estrellas { position: absolute; top: 276px; height: 600px; width: 30px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; color: var(--red); font-size: 30px; }
+    .p3 .estrellas.i { left: 574px; }
+    .p3 .estrellas.d { right: 574px; }
+    .p3 .pie { position: absolute; left: 90px; right: 90px; top: 926px; display: flex; align-items: center; justify-content: space-between; font-size: 30px; font-weight: 800; font-stretch: 112%; letter-spacing: .14em; text-transform: uppercase; }
+    .p3 .pie .caja { background: var(--ink); color: #e6d9bd; padding: 7px 18px 5px; }
+    .p3 .pie .caja.roja { background: var(--red); color: var(--ink); }
+
+    /* ============ 4 · PRECINTO: cintas de batalla cruzando la pantalla ============ */
+    .p4 { background: radial-gradient(ellipse 55% 60% at 50% 46%, #260a07 0%, #070505 62%, #030303 100%); }
+    .p4 .tira {
+      position: absolute; left: 50%; height: 104px; width: 2700px; margin-left: -1350px;
+      display: flex; align-items: center; overflow: hidden; white-space: nowrap;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, .55);
+    }
+    .p4 .tira span { flex: none; font-size: 74px; padding: 6px 30px 0; }
+    .p4 .tira .hz { flex: none; width: 150px; align-self: stretch; }
+    .p4 .t1 { top: 150px; transform: rotate(-9deg); background: var(--red); color: var(--ink); }
+    .p4 .t1 .hz { background: repeating-linear-gradient(-55deg, var(--ink) 0 16px, transparent 16px 32px); }
+    .p4 .t2 { top: 560px; transform: rotate(7deg); background: var(--cream); color: var(--ink); }
+    .p4 .t2 .hz { background: repeating-linear-gradient(-55deg, var(--red) 0 16px, transparent 16px 32px); }
+    .p4 .t3 { top: 724px; transform: rotate(-4deg); background: var(--ink); color: var(--red); box-shadow: inset 0 5px 0 var(--red), inset 0 -5px 0 var(--red), 0 18px 34px rgba(0, 0, 0, .7); z-index: 3; }
+    .p4 .t3 .hz { background: repeating-linear-gradient(-55deg, var(--red) 0 16px, transparent 16px 32px); margin: 5px 0; }
+    .p4 .card { width: 452px; height: 618px; top: 128px; box-shadow: 0 0 0 6px var(--cream), 0 30px 70px rgba(0, 0, 0, .8); z-index: 2; }
+    .p4 .card.a { left: 330px; transform: rotate(-7deg); }
+    .p4 .card.b { right: 330px; transform: rotate(7deg); }
+    .p4 .placa {
+      position: absolute; z-index: 4; width: 600px; text-align: center;
+    }
+    .p4 .placa span { display: inline-block; background: var(--red); color: var(--ink); font-size: 66px; padding: 10px 28px 6px; box-shadow: 8px 8px 0 var(--cream); }
+    /* las dos placas siguen la caída de la cinta de delante */
+    .p4 .placa.a { left: 250px; top: 892px; transform: rotate(-4deg); }
+    .p4 .placa.b { right: 250px; top: 828px; transform: rotate(-4deg); }
+    .p4 .chapa { position: absolute; left: 960px; top: 430px; width: 0; height: 0; z-index: 5; }
+    .p4 .chapa i { position: absolute; left: 0; top: 0; }
+    .p4 .chapa .b1 { width: 400px; height: 400px; margin: -200px 0 0 -200px; background: var(--cream); }
+    .p4 .chapa .b2 { width: 366px; height: 366px; margin: -183px 0 0 -183px; background: var(--red); }
+    .p4 .chapa span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) rotate(9deg); font-size: 176px; letter-spacing: -.06em; color: var(--ink); padding-right: .08em; }
+
+    /* ============ 5 · FOCO: dos focos, humo y el micro colgando ============ */
+    .p5 { background: #030303; }
+    .p5 .valla {
+      position: absolute; inset: 0;
+      background:
+        repeating-linear-gradient(45deg, rgba(236, 228, 212, .06) 0 2px, transparent 2px 46px),
+        repeating-linear-gradient(-45deg, rgba(236, 228, 212, .06) 0 2px, transparent 2px 46px);
+      -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 40%, #000 20%, transparent 85%);
+      mask-image: radial-gradient(ellipse 80% 80% at 50% 40%, #000 20%, transparent 85%);
+    }
+    .p5 .rojo { position: absolute; left: 960px; top: 560px; width: 1500px; height: 1100px; margin: -550px 0 0 -750px; background: radial-gradient(ellipse closest-side, rgba(230, 38, 28, .5) 0%, rgba(230, 38, 28, .16) 45%, rgba(230, 38, 28, 0) 100%); }
+    .p5 .haz { position: absolute; top: -40px; width: 900px; height: 1010px; filter: blur(22px); background: linear-gradient(to bottom, rgba(255, 244, 224, .46) 0%, rgba(255, 244, 224, .17) 55%, rgba(255, 244, 224, .04) 100%); }
+    .p5 .haz.a { left: 80px; clip-path: polygon(52% 0, 60% 0, 96% 100%, 4% 100%); }
+    .p5 .haz.b { right: 80px; clip-path: polygon(40% 0, 48% 0, 96% 100%, 4% 100%); }
+    .p5 .charco { position: absolute; top: 850px; width: 900px; height: 190px; background: radial-gradient(ellipse closest-side, rgba(255, 244, 224, .34) 0%, rgba(255, 244, 224, 0) 100%); }
+    .p5 .charco.a { left: 80px; }
+    .p5 .charco.b { right: 80px; }
+    .p5 .humo { position: absolute; border-radius: 50%; filter: blur(60px); background: rgba(236, 228, 212, .1); }
+    .p5 .card { width: 452px; height: 618px; top: 168px; box-shadow: 0 0 0 5px var(--cream), 0 0 90px rgba(255, 240, 215, .32), 0 40px 60px rgba(0, 0, 0, .8); }
+    .p5 .card.a { left: 304px; }
+    .p5 .card.b { right: 304px; }
+    .p5 .nombre { position: absolute; top: 826px; width: 640px; text-align: center; font-size: 116px; color: var(--cream); }
+    .p5 .nombre.a { left: 210px; }
+    .p5 .nombre.b { right: 210px; }
+    .p5 .nombre::after { content: ''; display: block; height: 8px; width: 240px; margin: 14px auto 0; background: var(--red); }
+    .p5 .cable { position: absolute; left: 957px; top: 0; width: 6px; height: 150px; background: linear-gradient(90deg, #3a3531, #8a8275 45%, #2a2623); }
+    .p5 .micro { position: absolute; left: 960px; top: 126px; font-size: 300px; color: var(--cream); margin-left: -.575em; transform: rotate(180deg); filter: drop-shadow(0 0 40px rgba(230, 38, 28, .55)); }
+    .p5 .vs {
+      position: absolute; left: 960px; top: 590px; transform: translate(-50%, -50%);
+      font-size: 210px; letter-spacing: -.05em; padding-right: .08em;
+      color: transparent; -webkit-text-stroke: 6px #ff5a4b;
+      filter: drop-shadow(0 0 10px #ff3a2e) drop-shadow(0 0 34px rgba(230, 38, 28, .9));
+    }
+    .p5 .ronda { position: absolute; left: 0; right: 0; top: 712px; text-align: center; font-size: 26px; line-height: 1.55; font-weight: 800; letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; color: var(--red); }
+    .p5 .ronda span { display: block; }
+    .p5 .ronda span + span { color: var(--cream); }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <!-- borde áspero de espray -->
+    <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="3" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="rough2" x="-10%" y="-40%" width="120%" height="180%">
+      <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
+  <div id="stage">
+
+    <!-- 1 · CHOQUE -->
+    <section class="p p1">
+      <div class="papel" data-rasgon></div>
+      <div class="rojo" data-rasgon></div>
+      <div class="card a"><img data-foto="a" alt=""></div>
+      <div class="card b"><img data-foto="b" alt=""></div>
+      <div class="nombre a impact" data-nombre="a" data-max="740"></div>
+      <div class="nombre b impact" data-nombre="b" data-max="740"></div>
+      <div class="golpe"><i class="b1" data-burst="22,.62"></i><i class="b2" data-burst="22,.62"></i><div class="vs ancha">VS</div></div>
+      <div class="ronda ancha"><span data-ronda></span> <b>·</b> <span data-batalla></span></div>
+    </section>
+
+    <!-- 2 · MURO -->
+    <section class="p p2">
+      <svg class="wall" width="1920" height="1080" aria-hidden="true">
+        <defs>
+          <pattern id="bricks" width="168" height="112" patternUnits="userSpaceOnUse">
+            <rect width="168" height="112" fill="#0a0807"/>
+            <rect x="3" y="3" width="162" height="50" fill="#221b18"/>
+            <rect x="-81" y="59" width="162" height="50" fill="#1b1614"/>
+            <rect x="87" y="59" width="162" height="50" fill="#261e1a"/>
+          </pattern>
+          <filter id="wallnoise"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .9  0 0 0 0 .85  0 0 0 0 .8  0 0 0 .24 0"/></filter>
+          <radialGradient id="wallvig" cx=".5" cy=".44" r=".78"><stop offset=".3" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".88"/></radialGradient>
+        </defs>
+        <rect width="1920" height="1080" fill="url(#bricks)"/>
+        <rect width="1920" height="1080" filter="url(#wallnoise)"/>
+        <rect width="1920" height="1080" fill="url(#wallvig)"/>
+      </svg>
+      <div class="plantilla impact"><span data-ronda></span> — <span data-batalla></span></div>
+      <div class="pegado a"><img data-foto="a" alt=""><i class="t1"></i><i class="t2"></i><i class="t3"></i><i class="t4"></i></div>
+      <div class="pegado b"><img data-foto="b" alt=""><i class="t1"></i><i class="t2"></i><i class="t3"></i><i class="t4"></i></div>
+      <div class="spray" id="spray"><span class="mist tag">VS</span><span class="ink tag">VS</span></div>
+      <div class="firmaTag a tag" data-nombre="a" data-max="620"></div>
+      <div class="firmaTag b tag" data-nombre="b" data-max="620"></div>
+      <svg class="raya a" viewBox="0 0 520 60"><path d="M12 30 C 120 6, 220 52, 330 26 S 470 20, 508 34"/></svg>
+      <svg class="raya b" viewBox="0 0 520 60"><path d="M10 26 C 130 50, 240 8, 350 32 S 460 44, 510 22"/></svg>
+      <div class="garabato tag" style="left:64px;top:44px;transform:rotate(-8deg)">Epicentro vol 2</div>
+      <div class="garabato tag" style="left:880px;top:900px;transform:rotate(-5deg);font-size:40px;color:rgba(236,228,212,.75)">Zona MC</div>
+    </section>
+
+    <!-- 3 · VELADA -->
+    <section class="p p3">
+      <div class="hoja">
+        <div class="marco"></div>
+        <div class="arriba">Empire Barber <b>★</b> Epicentro Vol 2 <b>★</b> Hip Hop Kultura</div>
+        <div class="titular impact"><span data-ronda-larga></span></div>
+        <div class="regla r1"></div>
+        <div class="card a"><img data-foto="a" alt=""></div>
+        <div class="card b"><img data-foto="b" alt=""></div>
+        <div class="estrellas i"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+        <div class="estrellas d"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+        <div class="centro">
+          <div class="n a impact" data-nombre="a" data-max="640"></div>
+          <div class="sello"><i data-burst="18,.8"></i><span class="impact">VS</span></div>
+          <div class="n b impact" data-nombre="b" data-max="640"></div>
+        </div>
+        <div class="regla r2"></div>
+        <div class="pie"><span class="caja" data-batalla></span><span>5 de diciembre · Zona MC</span><span class="caja roja">Cara a cara</span></div>
+      </div>
+    </section>
+
+    <!-- 4 · PRECINTO -->
+    <section class="p p4">
+      <div class="tira t1 impact" data-tira="RAP BATTLE|{ronda}|{batalla}"></div>
+      <div class="tira t2 impact" data-tira="{a} VS {b}|EMPIRE BARBER|EPICENTRO VOL 2"></div>
+      <div class="card a"><img data-foto="a" alt=""></div>
+      <div class="card b"><img data-foto="b" alt=""></div>
+      <div class="tira t3 impact" data-tira="NO PASAR|ZONA DE BATALLA|{ronda}"></div>
+      <div class="placa a"><span class="ancha" data-nombre="a"></span></div>
+      <div class="placa b"><span class="ancha" data-nombre="b"></span></div>
+      <div class="chapa"><i class="b1" data-burst="16,.78"></i><i class="b2" data-burst="16,.78"></i><span class="ancha">VS</span></div>
+    </section>
+
+    <!-- 5 · FOCO -->
+    <section class="p p5">
+      <div class="valla"></div>
+      <div class="rojo"></div>
+      <div class="humo" style="left:-120px;top:520px;width:900px;height:380px"></div>
+      <div class="humo" style="right:-160px;top:420px;width:900px;height:420px"></div>
+      <div class="humo" style="left:560px;top:760px;width:800px;height:260px;background:rgba(230,38,28,.16)"></div>
+      <div class="haz a"></div>
+      <div class="haz b"></div>
+      <div class="charco a"></div>
+      <div class="charco b"></div>
+      <div class="card a"><img data-foto="a" alt=""></div>
+      <div class="card b"><img data-foto="b" alt=""></div>
+      <div class="cable"></div>
+      <div class="micro mic3d"></div>
+      <div class="vs ancha">VS</div>
+      <div class="ronda"><span data-ronda></span><span data-batalla></span></div>
+      <div class="nombre a impact" data-nombre="a" data-max="620"></div>
+      <div class="nombre b impact" data-nombre="b" data-max="620"></div>
+    </section>
+
+    <div class="firma" id="firma">effects by <img src="giga109.svg" alt="giga109"></div>
+    <div class="cinta">
+      <img src="logos/06_PNG_sin_fondo/03_Logos_patrocinadores/EmpireBarberCo.png" alt="">
+      <img src="logos/06_PNG_sin_fondo/03_Logos_patrocinadores/Epicentro.png" alt="">
+      <img class="wide" src="logos/06_PNG_sin_fondo/03_Logos_patrocinadores/HipHopKultura.png" alt="">
+      <img src="logos/06_PNG_sin_fondo/03_Logos_patrocinadores/Pesaikoncept.png" alt="">
+      <img class="tall" src="logos/06_PNG_sin_fondo/03_Logos_patrocinadores/VIRU.png" alt="">
+      <img src="logos/06_PNG_sin_fondo/03_Logos_patrocinadores/giga109.png" alt="">
+      <img src="logos/06_PNG_sin_fondo/03_Logos_patrocinadores/EmpireBarberCo.png" alt="">
+      <img src="logos/06_PNG_sin_fondo/03_Logos_patrocinadores/Epicentro.png" alt="">
+    </div>
+  </div>
+
+  <script>
+    // Datos de ejemplo: en la pantalla real saldrían del cruce elegido en el editor
+    const DEMO = {
+      a: { nombre: 'HENKKO', foto: 'Shows/Shows/2128A38D-CCCB-41A5-A6FE-A0926963E899.PNG' },
+      b: { nombre: 'SANTOS', foto: 'Shows/Shows/87A81125-2539-4AD7-AFAF-2189C3F705A7.PNG' },
+      ronda: 'OCTAVOS', rondaLarga: 'OCTAVOS DE FINAL', batalla: 'BATALLA 1'
+    };
+    const n = Math.min(5, Math.max(1, +new URLSearchParams(location.search).get('p') || 1));
+    document.querySelector('.p' + n).classList.add('on');
+    if (n === 3) document.getElementById('firma').classList.add('oscura');
+
+    const all = s => document.querySelectorAll(s);
+    all('[data-foto]').forEach(i => { i.src = DEMO[i.dataset.foto].foto; });
+    all('[data-nombre]').forEach(e => { e.textContent = DEMO[e.dataset.nombre].nombre; });
+    all('[data-ronda]').forEach(e => { e.textContent = DEMO.ronda; });
+    all('[data-ronda-larga]').forEach(e => { e.textContent = DEMO.rondaLarga; });
+    all('[data-batalla]').forEach(e => { e.textContent = DEMO.batalla; });
+
+    // estallido de puntas (para el golpe del VS): data-burst="puntas,radioInterior"
+    all('[data-burst]').forEach((e, k) => {
+      const [pts, inner] = e.dataset.burst.split(',').map(Number);
+      const out = [];
+      for (let i = 0; i < pts * 2; i++) {
+        const a = (i / (pts * 2)) * Math.PI * 2 - Math.PI / 2;
+        const jitter = i % 2 ? inner + ((i * 7) % 5) * .012 : 1 - ((i * 5) % 7) * .016;
+        out.push(`${(50 + Math.cos(a) * 50 * jitter).toFixed(1)}% ${(50 + Math.sin(a) * 50 * jitter).toFixed(1)}%`);
+      }
+      e.style.clipPath = `polygon(${out.join(',')})`;
+    });
+
+    // rasgón en zigzag que parte la pantalla (propuesta 1)
+    const zig = [[54.5, 0], [51.2, 9], [53.6, 18], [49.8, 30], [52.4, 41], [48.6, 52], [51, 63], [47.2, 75], [49.6, 86], [46, 100]];
+    all('[data-rasgon]').forEach(e => {
+      e.style.clipPath = `polygon(0 0, ${zig.map(([x, y]) => `${x}% ${y}%`).join(', ')}, 0 100%)`;
+    });
+
+    // cintas (propuesta 4): el texto se repite con tramos de rayas entre medias
+    all('[data-tira]').forEach(e => {
+      const parts = e.dataset.tira.replace('{ronda}', DEMO.ronda).replace('{batalla}', DEMO.batalla)
+        .replace('{a}', DEMO.a.nombre).replace('{b}', DEMO.b.nombre).split('|');
+      const unit = parts.map(t => `<span>${t}</span><i class="hz"></i>`).join('');
+      e.innerHTML = unit.repeat(5);
+    });
+
+    // chorretones y motas del VS a espray (propuesta 2)
+    const spray = document.getElementById('spray');
+    [[-190, 60, 20, 230], [-96, 96, 13, 120], [10, 84, 24, 300], [118, 70, 14, 150], [196, 40, 18, 210]].forEach(([x, y, w, h]) => {
+      const d = document.createElement('i');
+      d.className = 'drip';
+      Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+      spray.appendChild(d);
+    });
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 70; i++) {
+      const a = rnd() * Math.PI * 2, r = 210 + rnd() * rnd() * 330, s = 3 + rnd() * rnd() * 20;
+      const m = document.createElement('i');
+      m.className = 'mota';
+      Object.assign(m.style, { left: Math.cos(a) * r * 1.15 + 'px', top: Math.sin(a) * r * .8 + 'px', width: s + 'px', height: s + 'px', opacity: .35 + rnd() * .6 });
+      spray.appendChild(m);
+    }
+
+    // los nombres largos encogen para caber en su hueco
+    document.fonts.ready.then(() => {
+      all('[data-max]').forEach(e => {
+        const max = +e.dataset.max;
+        const probe = document.createElement('span');   // ancho real del texto, no el de su caja
+        probe.textContent = e.textContent;
+        e.textContent = '';
+        e.appendChild(probe);
+        const w = probe.offsetWidth;
+        if (w > max) e.style.fontSize = Math.floor(parseFloat(getComputedStyle(e).fontSize) * max / w) + 'px';
+      });
+      document.documentElement.dataset.listo = '1';
+    });
+  </script>
+</body>
+</html>

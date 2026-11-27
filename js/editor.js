@@ -30,6 +30,13 @@
   }
 
   const hasResults = () => Object.keys(state.results).length > 0;
+  // El cuadro empieza de cero: fuera resultados y, si se estaba presentando una batalla, vuelve el cuadro
+  function resetBracket() {
+    state.results = {};
+    state.vs = null;
+    state.vsTurn = null;
+    renderScenes();
+  }
   function confirmReset(msg) {
     return !hasResults() || confirm(msg + '\n\nSe borrarán los resultados ya marcados.');
   }
@@ -120,20 +127,21 @@
     return `<div class="pcard" data-i="${i}">
       <label class="drop" data-i="${i}" title="Haz clic o arrastra una imagen">
         ${Cards.cromo(p.img ? p : null, 0)}
-        ${p.img ? '' : `<div class="add" style="opacity:1;background:none;color:var(--muted)">+ Cromo</div>`}
-        ${p.img ? `<div class="add">Cambiar cromo</div>` : ''}
+        ${p.img ? '' : `<div class="add" style="opacity:1;background:none;color:var(--muted)">+ Foto</div>`}
+        ${p.img ? `<div class="add">Cambiar foto</div>` : ''}
         <input type="file" accept="image/*" hidden data-file="${i}">
       </label>
       <input type="text" value="${esc(p.name)}" data-name="${i}" maxlength="28" aria-label="Nombre del participante ${i + 1}">
       <div class="prow">
         <button type="button" data-move="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} title="Mover antes" aria-label="Mover antes">←</button>
-        <button type="button" data-clear="${i}" ${p.img ? '' : 'disabled'} title="Quitar cromo">Quitar</button>
+        <button type="button" data-clear="${i}" ${p.img ? '' : 'disabled'} title="Quitar foto">Quitar</button>
         <button type="button" data-move="${i}" data-d="1" ${i === n - 1 ? 'disabled' : ''} title="Mover después" aria-label="Mover después">→</button>
       </div>
     </div>`;
   }
 
   function renderParticipants() {
+    Cards.setContext(state);   // número y rótulos que van impresos en cada tarjeta
     const P = state.participants;
     $('#pCount').textContent = `(${P.length})`;
     let html = '';
@@ -151,6 +159,9 @@
     const i = e.target.dataset.name;
     if (i === undefined) return;
     state.participants[+i].name = e.target.value.toUpperCase();
+    // la tarjeta lleva el nombre impreso: se rehace para que se vea según se escribe (sin tocar el campo)
+    const p = state.participants[+i], old = grid.querySelector(`.drop[data-i="${i}"] .cromo`);
+    if (old && p.img) old.outerHTML = Cards.cromo(p, 0);
     renderRounds();
     commit();
   });
@@ -166,7 +177,7 @@
       if (!confirmReset('¿Cambiar el orden del cuadro?')) return;
       const P = state.participants;
       [P[i], P[j]] = [P[j], P[i]];
-      state.results = {};
+      resetBracket();
       renderParticipants(); renderRounds();
       commit({ now: true });
       return;
@@ -178,20 +189,23 @@
       commit({ now: true });
     }
   });
-  // arrastrar imagen sobre un cromo
+  // arrastrar una imagen sobre un participante: vale soltarla en cualquier punto de su fila
+  // (la miniatura es pequeña), y se marca la miniatura donde va a caer
+  const cardOf = e => e.target.closest('.pcard');
+  const dropOf = e => { const c = cardOf(e); return c ? c.querySelector('.drop') : null; };
   grid.addEventListener('dragover', e => {
-    const d = e.target.closest('.drop');
+    const d = dropOf(e);
     if (!d) return;
     e.preventDefault();
     grid.querySelectorAll('.drop.over').forEach(x => x !== d && x.classList.remove('over'));
     d.classList.add('over');
   });
   grid.addEventListener('dragleave', e => {
-    const d = e.target.closest('.drop');
-    if (d && !d.contains(e.relatedTarget)) d.classList.remove('over');
+    const c = cardOf(e);
+    if (c && !c.contains(e.relatedTarget)) c.querySelector('.drop').classList.remove('over');
   });
   grid.addEventListener('drop', e => {
-    const d = e.target.closest('.drop');
+    const d = dropOf(e);
     if (!d) return;
     e.preventDefault();
     d.classList.remove('over');
@@ -227,7 +241,7 @@
       const j = Math.floor(Math.random() * (i + 1));
       [P[i], P[j]] = [P[j], P[i]];
     }
-    state.results = {};
+    resetBracket();
     renderParticipants(); renderRounds();
     commit({ now: true });
     toast('Sorteo hecho');
@@ -237,42 +251,79 @@
   const BRACKET_ICON = `<svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M6 10H18V24H6M6 36H18V50H6M18 17H27V43H18M54 10H42V24H54M54 36H42V50H54M42 17H33V43H42M27 30H33"/></svg>`;
   function renderScenes() {
-    const cur = CB.showById(state.show);
+    const sc = CB.scene(state);   // lo que hay en pantalla: un show, una batalla presentada o nada (el cuadro)
     const btn = (id, label, thumb, on, kind) =>
       `<button type="button" class="scene${on ? ' on' : ''}" data-scene="${id}" aria-pressed="${on}">
         <span class="th">${thumb}</span><b>${esc(label)}</b><small>${on ? 'En pantalla' : kind}</small>
       </button>`;
-    $('#scenes').innerHTML = btn('', 'Cuadro', BRACKET_ICON, !cur, 'Torneo') +
-      CB.SHOWS.map(s => btn(s.id, s.name, `<img src="${esc(s.img)}" alt="">`, cur === s, 'Show')).join('');
+    $('#scenes').innerHTML = btn('', 'Cuadro', BRACKET_ICON, !sc, 'Torneo') +
+      CB.SHOWS.map(s => btn(s.id, s.name, `<img src="${esc(s.img)}" alt="">`, !!sc && sc.show === s, 'Show')).join('');
   }
   $('#scenes').addEventListener('click', e => {
     const b = e.target.closest('[data-scene]');
     if (!b) return;
     const id = b.dataset.scene || null;
-    if (id === (state.show || null)) return;
+    const sc = CB.scene(state);
+    if (id ? (sc && sc.kind === 'show' && sc.show.id === id) : !sc) return;   // ya está en pantalla
     state.show = id;
+    state.vs = null;
+    state.vsTurn = null;
     renderScenes();
+    renderRounds();
     commit({ now: true });
   });
   // marcar un ganador (o repetir su efecto) devuelve la pantalla al cuadro: el efecto se ve ahí
   function backToBracket() {
-    if (!state.show) return;
+    if (!state.show && !state.vs) return;
     state.show = null;
+    state.vs = null;
+    state.vsTurn = null;
     renderScenes();
   }
 
+  /* ---------- Turno: quién rapea en la batalla presentada ---------- */
+  // En la pantalla, al que tiene el turno se le despegan los celos, su cromo se endereza y se adelanta
+  // y sale el rótulo "AL MICRO"; el rival se queda pegado y apagado. turn: 0 = izquierda, 1 = derecha, null = nadie
+  function setTurn(turn) {
+    const sc = CB.scene(state);
+    if (!sc || sc.kind !== 'vs' || sc.turn === turn) return;
+    state.vsTurn = turn;
+    renderRounds();
+    commit({ now: true });
+  }
+  // Atajos mientras hay una batalla presentada: ← y → dan el turno a uno u otro, ↓ lo quita.
+  // No actúan mientras se escribe en un campo.
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const turn = { ArrowLeft: 0, ArrowRight: 1, ArrowDown: null }[e.key];
+    if (turn === undefined) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    const sc = CB.scene(state);
+    if (!sc || sc.kind !== 'vs') return;
+    e.preventDefault();   // que la flecha no desplace la página
+    setTurn(turn);
+  });
+
   /* ---------- Cruces ---------- */
-  function rowHTML(p, r, m, side, mt) {
+  // air = { turn } si esta batalla es la que está presentada en pantalla (sale el botón del turno)
+  function rowHTML(p, r, m, side, mt, air) {
     if (!p) return `<div class="mrow tbd"><div class="thumb">${Cards.cromo(null, 30)}</div><div class="nm">Esperando ganador…</div></div>`;
     let cls = '', btn = '';
     if (mt.w !== null) cls = mt.w === side ? 'win' : 'lose';
-    else if (mt.a && mt.b) btn = `<button type="button" class="gana" data-r="${r}" data-m="${m}" data-w="${side}">GANA</button>`;
+    else if (mt.a && mt.b) {
+      const on = !!air && air.turn === side;
+      if (air) btn = `<button type="button" class="rapea${on ? ' on' : ''}" data-turn="${side}" aria-pressed="${on}" title="Marca en la pantalla quién está rapeando (atajo: flecha ${side ? 'derecha' : 'izquierda'})">🎤 ${on ? 'Rapeando' : 'Rapea'}</button>`;
+      btn += `<button type="button" class="gana" data-r="${r}" data-m="${m}" data-w="${side}">GANA</button>`;
+    }
     return `<div class="mrow ${cls}"><div class="thumb">${Cards.cromo(p, 30)}</div><div class="nm">${esc(p.name)}</div>${btn}</div>`;
   }
 
   function renderRounds() {
+    Cards.setContext(state);
     const k = CB.rounds(state.size);
     const cur = CB.currentRound(state);
+    const sc = CB.scene(state);
     let html = '';
     for (let r = 0; r < k; r++) {
       const n = state.size >> (r + 1);
@@ -282,8 +333,14 @@
         if (mt.w !== null) done++;
         const A = mt.a ? CB.person(state, mt.a) : null, B = mt.b ? CB.person(state, mt.b) : null;
         const ready = mt.a && mt.b && mt.w === null;
-        body += `<div class="match ${ready ? 'ready' : ''}">
-          ${rowHTML(A, r, m, 0, mt)}${rowHTML(B, r, m, 1, mt)}
+        // batalla lista para empezar: se puede presentar en pantalla (los dos cromos cara a cara)
+        const onAir = !!sc && sc.kind === 'vs' && sc.r === r && sc.m === m;
+        const vsBtn = ready
+          ? `<div class="mfoot"><button type="button" class="vs${onAir ? ' on' : ''}" data-vs="${r}-${m}" aria-pressed="${onAir}">${onAir ? '● En pantalla · quitar' : '▶ Presentar batalla'}</button></div>`
+          : '';
+        body += `<div class="match ${ready ? 'ready' : ''}${onAir ? ' onair' : ''}">
+          ${rowHTML(A, r, m, 0, mt, onAir ? sc : null)}${rowHTML(B, r, m, 1, mt, onAir ? sc : null)}
+          ${vsBtn}
           ${mt.w !== null ? `<div class="mfoot"><button type="button" data-undo="${r}-${m}">Deshacer</button><button type="button" data-replay="${r}-${m}">↻ Repetir efecto</button></div>` : ''}
         </div>`;
       }
@@ -295,16 +352,68 @@
     const champ = CB.champion(state);
     if (champ) html += `<div class="champ-box"><small>✶ CAMPEÓN ✶</small><b>${esc(CB.person(state, champ).name)}</b></div>`;
     $('#rounds').innerHTML = html;
+    renderNow(sc);
   }
 
-  $('#rounds').addEventListener('click', e => {
+  /* ---------- En pantalla: mando de lo que se está viendo ----------
+     Con una batalla presentada, los dos raperos con botones grandes: quién rapea y quién gana (los
+     mismos que hay en su cruce, pero siempre a mano junto a la vista previa). Si no, dice qué hay. */
+  function renderNow(sc) {
+    let html;
+    if (sc && sc.kind === 'vs') {
+      const last = sc.r === CB.rounds(state.size) - 1;
+      const titulo = last ? 'La final' : `${CB.roundName(state, sc.r)} — batalla ${sc.m + 1}`;
+      const mc = (p, side) => {
+        const on = sc.turn === side;
+        return `<div class="now-mc${on ? ' on' : ''}">
+          <div class="now-name"><div class="thumb">${Cards.cromo(p, 30)}</div><span>${esc(p.name)}</span></div>
+          <button type="button" class="rapea${on ? ' on' : ''}" data-turn="${side}" aria-pressed="${on}">🎤 ${on ? 'Rapeando' : 'Rapea'}</button>
+          <button type="button" class="gana" data-r="${sc.r}" data-m="${sc.m}" data-w="${side}">GANA</button>
+        </div>`;
+      };
+      html = `<div class="now-head"><b>${esc(titulo)}</b><button type="button" data-vs="${sc.r}-${sc.m}" title="Quita la batalla de la pantalla y vuelve al cuadro">Quitar</button></div>
+        <div class="now-duo">${mc(sc.a, 0)}${mc(sc.b, 1)}</div>
+        <p class="now-keys">Flechas <b>←</b> <b>→</b> dan el turno · <b>↓</b> lo quita</p>`;
+    } else if (sc && sc.kind === 'show') {
+      html = `<p class="now-idle">Show de <b>${esc(sc.show.name)}</b>. Pulsa <b>Cuadro</b> para volver al torneo.</p>`;
+    } else {
+      html = `<p class="now-idle">El <b>cuadro</b> del torneo. Para sacar a dos raperos cara a cara, pulsa <b>Presentar batalla</b> en su cruce.</p>`;
+    }
+    $('#now').innerHTML = html;
+  }
+
+  // los botones de un cruce funcionan igual en la lista de cruces y en el mando "En pantalla"
+  $('#rounds').addEventListener('click', onMatchClick);
+  $('#now').addEventListener('click', onMatchClick);
+  function onMatchClick(e) {
     const g = e.target.closest('.gana');
     if (g) {
       const r = +g.dataset.r, m = +g.dataset.m, w = +g.dataset.w;
       CB.setResult(state, r, m, w);
-      renderRounds();
       backToBracket();
+      renderRounds();
       commit({ event: { r, m, w, size: state.size } });
+      return;
+    }
+    // presentar una batalla en pantalla (o quitarla si ya es la que se está viendo)
+    const v = e.target.closest('[data-vs]');
+    if (v) {
+      const sc = CB.scene(state);
+      const key = v.dataset.vs;
+      const onAir = !!sc && sc.kind === 'vs' && CB.rkey(sc.r, sc.m) === key;
+      state.vs = onAir ? null : key;
+      state.vsTurn = null;
+      state.show = null;
+      renderScenes();
+      renderRounds();
+      commit({ now: true });
+      return;
+    }
+    // dar el turno a un rapero de la batalla presentada (o quitárselo si ya lo tiene)
+    const tn = e.target.closest('[data-turn]');
+    if (tn) {
+      const side = +tn.dataset.turn;
+      setTurn(state.vsTurn === side ? null : side);
       return;
     }
     const u = e.target.closest('[data-undo]');
@@ -324,7 +433,7 @@
       const w = CB.match(state, r, m).w;
       if (w !== null) { backToBracket(); commit({ event: { r, m, w, size: state.size } }); }
     }
-  });
+  }
 
   /* ---------- Barra superior ---------- */
   $('#openScreen').addEventListener('click', () => {
@@ -340,7 +449,7 @@
   $('#resetResults').addEventListener('click', () => {
     if (!hasResults()) { toast('No hay resultados que borrar'); return; }
     if (!confirm('¿Borrar todos los resultados y empezar el cuadro de cero? Los participantes y cromos se mantienen.')) return;
-    state.results = {};
+    resetBracket();
     renderRounds();
     commit({ now: true });
   });
@@ -364,6 +473,7 @@
       if (!data || !Array.isArray(data.participants)) throw new Error('formato');
       if (!confirm('Esto sustituye el torneo actual por el de la copia. ¿Seguir?')) return;
       state = CB.normalize(data);
+      state.show = null; state.vs = null; state.vsTurn = null;   // una copia importada arranca con el cuadro en pantalla
       renderAll();
       commit({ now: true });
       toast('Copia importada');

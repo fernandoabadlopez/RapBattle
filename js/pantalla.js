@@ -2,7 +2,7 @@
 (async function () {
   const W = 1920, H = 1080;
   const AREA = { x: 70, y: 286, w: 1780, h: 600 };   // centrado entre la cabecera y el pie
-  const NAME_H = 26;
+  const NAME_H = 0;   // el nombre ya va dentro de la tarjeta (plantilla "cartel"): no se reserva franja debajo
   const PREVIEW = new URLSearchParams(location.search).has('preview');
   if (PREVIEW) document.body.classList.add('preview');
 
@@ -20,7 +20,8 @@
   /* ---------- Escalado a la ventana ---------- */
   let lastState = null;
   let scale = 1;        // escala del escenario en la ventana
-  let sceneId = null;   // show que hay en pantalla (null = el cuadro)
+  let sceneId = null;   // escena que tapa el cuadro: un show o una batalla presentada (null = el cuadro)
+  let sceneShow = null; // el show en pantalla, si la escena es un show
   function fit() {
     const s = scale = Math.min(innerWidth / W, innerHeight / H);
     const ox = (innerWidth - W * s) / 2, oy = (innerHeight - H * s) / 2;
@@ -34,7 +35,7 @@
     t.style.left = t.style.right = -ox / s + 'px';
     t.style.bottom = -oy / s + 'px';
     if (lastState) renderTicker(lastState);   // más ancha → puede necesitar más logos
-    if (sceneId) layoutRows(CB.showById(sceneId));   // las filas del show se recalculan para el ancho nuevo
+    if (sceneShow) layoutRows(sceneShow);   // las filas del show se recalculan para el ancho nuevo
   }
   addEventListener('resize', fit);
   fit();
@@ -91,12 +92,15 @@
               // alto para el nombre: su franja + el hueco libre hasta la foto de abajo
               nameH: NAME_H - 9 + Math.max(0, cellH - ch - NAME_H - 8) };
           } else {
+            // fila "cartel": margen de papel (pad) alrededor, la foto en su recuadro y la banda con el nombre
+            // (mismas cuentas que --p y --tw en pantalla.css)
             const h = Math.min(cellH - 6, 130);
-            const tw = (h - 6) * 0.75;
+            const pad = h * 0.06, tw = (h - 2 * pad) * 0.75;
             const card = side === 'L'
-              ? { x: boxX + 3, y: cy - h / 2 + 3, w: tw, h: h - 6 }
-              : { x: boxX + boxW - 3 - tw, y: cy - h / 2 + 3, w: tw, h: h - 6 };
-            g = { mode: 'compact', x: boxX, y: cy - h / 2, w: boxW, h, card, font: Math.max(12, Math.min(22, h * 0.3, (boxW - tw - 22) / 6)), nameH: h - 8 };
+              ? { x: boxX + pad, y: cy - h / 2 + pad, w: tw, h: h - 2 * pad }
+              : { x: boxX + boxW - pad - tw, y: cy - h / 2 + pad, w: tw, h: h - 2 * pad };
+            // el nombre arranca llenando la banda; fitNames lo encoge (o lo parte en dos) si no cabe
+            g = { mode: 'compact', x: boxX, y: cy - h / 2, w: boxW, h, card, font: Math.max(12, h * 0.56), nameH: h - 2 * pad };
           }
           Object.assign(g, { side, r, s, cy: g.card.y + g.card.h / 2 });
           const outerRect = g.mode === 'full' ? g.card : g;
@@ -174,7 +178,7 @@
     // --d: desfase del destello de cada cromo, para que no brillen todos a la vez
     const sideOff = g.side === 'R' ? 2.1 : g.side === 'C' ? 1.2 : 0;
     const glint = `--d:${((g.s * 3.1 + g.r * 1.7 + sideOff * 2.3) % 14).toFixed(2)}s;`;   // repartido en el ciclo de 14 s
-    const style = `left:${g.x}px;top:${g.y}px;width:${g.w}px;${g.mode === 'compact' ? `height:${g.h}px;` : ''}font-size:${g.font}px;${glint}`;
+    const style = `left:${g.x}px;top:${g.y}px;width:${g.w}px;${g.mode === 'compact' ? `height:${g.h}px;--h:${g.h}px;` : ''}font-size:${g.font}px;${glint}`;
     const cardStyle = `width:${g.card.w}px;height:${g.card.h}px;`;
     // faceDown: el ganador ya está en su hueco pero la carta sigue boca abajo hasta que flip() la gire
     const faceDown = opts.faceDown === key && p;
@@ -183,7 +187,8 @@
       : Cards.cromo(p, g.card.w, cardStyle + (faceDown ? 'display:none;' : ''));
     if (faceDown) card = Cards.cromo(null, g.card.w, cardStyle).replace('class="cromo empty"', 'class="cromo empty flip-back"') + card;
     const hideLabel = faceDown ? ' style="opacity:0"' : '';
-    const name = (st.showNames || !p || !p.img) && p ? `<div class="name"${hideLabel}>${esc(p.name)}</div>` : '';
+    // En las tarjetas enteras el nombre va impreso en la propia tarjeta; en las filas va en su banda
+    const name = p && g.mode === 'compact' ? `<div class="name"${hideLabel}>${esc(p.name)}</div>` : '';
     // placa del campeón: boca abajo sigue diciendo CAMPEÓN y flip() pone el nombre al girarla
     const extra = g.champ
       ? `<div class="plate" style="font-size:${g.font}px"${faceDown ? ` data-reveal="${esc(p.name)}"` : ''}>${p && !faceDown ? esc(p.name) : 'CAMPEÓN'}</div>`
@@ -335,7 +340,9 @@
         const x = (l.left - box.left) / k, y = (l.top - box.top) / k;
         const w = Math.min((l.right - l.left) / k, el.clientWidth - x), h = (l.bottom - l.top) / k;
         if (w < 4 || h < 4) continue;
-        const sw = Math.max(3, h * between(.22, .3)), A = h * between(.11, .2);
+        // en las filas "cartel" el nombre va en Impact grande: el trazo se afina para que no lo tape entero
+        const thin = el.parentElement.classList.contains('compact') ? .5 : 1;
+        const sw = Math.max(3, h * between(.22, .3) * thin), A = h * between(.11, .2);
         // empieza y acaba en sitios distintos: a veces antes del nombre, a veces se pasa
         const x0 = between(-.06, .1) * w, x1 = w * between(.9, 1.07);
         const y0 = h * between(.4, .64), y1 = h * between(.4, .64);          // inclinación
@@ -399,6 +406,7 @@
 
   function render(st, opts = {}) {
     geo = geometry(st.size);
+    Cards.setContext(st);   // número de cada participante y rótulos que van impresos en las tarjetas
     Sound.enabled = st.sound && !PREVIEW;
     const i = st.info;
     const t = $('#title span');
@@ -830,13 +838,11 @@
 
   /* ---------- Escena de show (un artista entre batallas) ----------
      Tapa el cuadro con el cartel del artista en el centro y, por detrás, un fondo que acompaña sin
-     quitarle el sitio: su nombre pasando en filas (una palabra rellena, otra hueca), rayos que giran
-     despacio y, según el estilo de su cartel, el arco rojo (tema 'noche') o unas hojas de papel
-     asomando (tema 'rojo'). Las ondas solo salen una vez, con el golpe de la entrada.
-     Los shows están en CB.SHOWS. */
+     quitarle el sitio: su nombre pasando en filas (una palabra rellena, otra hueca) y unos rayos de
+     luz que salen de detrás del cartel y giran despacio. Nada más: ni arco ni adornos alrededor.
+     La onda solo sale una vez, con el golpe de la entrada. Los shows están en CB.SHOWS. */
   const showEl = $('#show');
   const ROW_H = 200;
-  const HOJAS = [-6, 4.5];   // giro de las dos hojas que asoman detrás del cartel (tema 'rojo')
   // carteles cargados y descodificados desde el principio: al sacarlos no hay parpadeo
   const posters = {};
   CB.SHOWS.forEach(s => {
@@ -848,14 +854,12 @@
   });
 
   function buildShow(show) {
-    showEl.className = 'tema-' + show.tema;
+    showEl.className = 'tema-' + show.tema + (show.letra ? ' letra-' + show.letra : '');
     showEl.hidden = false;
     showEl.innerHTML = `<div class="show-in">
       <div class="rays"></div>
       <div class="rows"></div>
-      <div class="arc"></div>
       <div class="cartel">
-        ${HOJAS.map((a, i) => `<div class="hoja h${i + 1}" style="transform:rotate(${a}deg)"></div>`).join('')}
         <div class="float"><div class="papel"></div></div>
       </div>
       <div class="directo"><i></i>Show en directo</div>
@@ -889,10 +893,264 @@
     });
   }
 
-  // Cortinilla: una banda roja cruza la ventana; cuando lo tapa todo se cambia de escena debajo
-  async function wipe(onCovered) {
+  /* ---------- Presentación de una batalla (muro de grafiti) ----------
+     Antes de empezar una batalla el editor la "presenta": en vez del cuadro sale una pared de
+     ladrillo con los dos cromos pegados con cinta, el VS a espray y los nombres firmados debajo.
+     Usa la misma capa que los shows (#show) con la clase .vs. */
+  /* Chorretones de pintura del VS. x, y = de dónde sale cada uno, medido desde el centro del VS (tiene
+     que caer dentro de la letra); w = grosor del hilo; len = cuánto baja; gota = radio de la gota del
+     final; sway = vaivén del hilo en px (casi recto). */
+  const VS_DRIPS = [
+    { x: -172, y: 96,  w: 15, len: 226, gota: 12,  sway: 1.2 },
+    { x: -148, y: 132, w: 10, len: 72,  gota: 8,   sway: .6 },
+    { x: -112, y: 84,  w: 11, len: 150, gota: 9,   sway: 1 },
+    { x: 14,   y: 92,  w: 17, len: 304, gota: 14,  sway: 1.5 },
+    { x: 64,   y: 100, w: 10, len: 64,  gota: 8,   sway: .4 },
+    { x: 120,  y: 78,  w: 12, len: 158, gota: 9.5, sway: 1 },
+    { x: 198,  y: 46,  w: 14, len: 212, gota: 11,  sway: 1.3 }
+  ];
+  // caja de la tinta (letras + chorretones) alrededor del centro del VS; igual que .tinta en pantalla.css
+  const VS_BOX = { w: 1040, h: 820, cx: 520, cy: 330 };
+  const VS_ROT = { a: -3.5, b: 3 };   // giro de cada cromo pegado (igual que en pantalla.css)
+  // Tamaño del VS entero (letras, chorretones y motas a la vez, desde su centro): 1 = el tamaño original
+  const VS_SCALE = .85;
+
+  /* Contorno de un chorretón cuando lleva `len` px recorridos: sale ancho de la letra, se estrecha en
+     un hilo que adelgaza al bajar y acaba en una gota con forma de lágrima. Mientras es corto es solo
+     la gota asomando; el hilo aparece al estirarse. (El filtro #vs-goo lo funde luego con la letra.) */
+  function dripPath(sp, len) {
+    if (len < 1) return '';
+    const cx = VS_BOX.cx + sp.x, top = VS_BOX.cy + sp.y;
+    const rb = Math.min(sp.gota, Math.max(sp.w * .6, len * .45));   // la gota crece hasta su tamaño
+    const tearLen = rb * 2.7, neck = Math.min(30, len * .45);
+    const n = Math.max(10, Math.ceil(len / 3));
+    const L = [], R = [];
+    for (let i = 0; i <= n; i++) {
+      const yy = len * i / n, d = len - yy;
+      let hw = (sp.w / 2) * (1 - .32 * yy / len);                          // el hilo adelgaza al bajar
+      if (yy < neck) hw += sp.w * .85 * Math.pow(1 - yy / neck, 2.4);      // arriba se abre hacia la letra
+      if (d < tearLen) {                                                   // la lágrima del final
+        const u = 1 - d / tearLen;                                         // 0 = donde empieza la gota, 1 = la punta
+        const tear = rb * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.8)), .6);
+        hw = Math.hypot(hw * (1 - Math.pow(u, 4)), tear);
+      }
+      const off = sp.sway * Math.sin(yy / 55 + sp.x) * Math.min(1, yy / 50);
+      L.push((cx + off - hw).toFixed(1) + ' ' + (top + yy).toFixed(1));
+      R.push((cx + off + hw).toFixed(1) + ' ' + (top + yy).toFixed(1));
+    }
+    return 'M' + L.join('L') + 'L' + R.reverse().join('L') + 'Z';
+  }
+  // cómo baja: primero se forma la gota (casi quieta), luego cae deprisa y se va frenando hasta pararse
+  const easeDrip = t => t < .16 ? .07 * Math.pow(t / .16, 2) : .07 + .93 * (1 - Math.pow(1 - (t - .16) / .84, 3));
+
+  function buildVs(st, sc) {
+    showEl.className = 'vs';
+    showEl.hidden = false;
+    const last = sc.r === CB.rounds(st.size) - 1;
+    const ronda = last ? 'LA FINAL' : `${CB.roundName(st, sc.r)} — BATALLA ${sc.m + 1}`;
+    const cinta = '<i class="t1"></i><i class="t2"></i><i class="t3"></i><i class="t4"></i>';
+    // motas de espray alrededor del VS: siempre las mismas (semilla fija)
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let motas = '';
+    for (let i = 0; i < 70; i++) {
+      const a = rnd() * Math.PI * 2, r = 210 + rnd() * rnd() * 330, s = (3 + rnd() * rnd() * 20).toFixed(1);
+      motas += `<i class="mota" style="left:${(Math.cos(a) * r * 1.15).toFixed(0)}px;top:${(Math.sin(a) * r * .8).toFixed(0)}px;width:${s}px;height:${s}px;opacity:${(.35 + rnd() * .6).toFixed(2)}"></i>`;
+    }
+    // (el 300 de los cromos solo fija el tamaño de las iniciales de quien no tiene foto; el ancho lo pone el CSS)
+    const chorros = `<svg class="chorros" width="${VS_BOX.w}" height="${VS_BOX.h}" viewBox="0 0 ${VS_BOX.w} ${VS_BOX.h}" aria-hidden="true">${
+      VS_DRIPS.map(sp => `<path d="${dripPath(sp, sp.len)}"/>`).join('')}</svg>`;
+    // rótulo del que rapea: un trozo de cinta escrito a mano; solo se ve en el cromo que tiene el turno
+    const micro = '<b class="micro"><span class="mic3d"></span>Al micro</b>';
+    vsTurn = null;   // la escena se monta sin turno; applyTurn() lo pone después si el estado lo trae
+    showEl.innerHTML = `<div class="muro"></div><div class="luz"></div>
+      <div class="show-in">
+        <div class="foco a"></div><div class="foco b"></div>
+        <div class="plantilla">${esc(ronda)}</div>
+        <div class="garabato g1">${esc(st.info.title)}</div>
+        <div class="pegado a">${Cards.cromo(sc.a, 300)}${cinta}${micro}</div>
+        <div class="pegado b">${Cards.cromo(sc.b, 300)}${cinta}${micro}</div>
+        <div class="spray" style="transform:scale(${VS_SCALE})"><span class="mist">VS</span><div class="tinta"><span class="ink">VS</span>${chorros}</div>${motas}</div>
+        <div class="firmaTag a"><span>${esc(sc.a.name)}</span></div>
+        <div class="firmaTag b"><span>${esc(sc.b.name)}</span></div>
+        <div class="garabato g2">${esc(st.info.br)}</div>
+        <div class="firma">effects by <img src="giga109.svg" alt="giga109"></div>
+      </div>`;
+    // los nombres largos encogen hasta caber en su hueco
+    showEl.querySelectorAll('.firmaTag').forEach(t => {
+      const w = t.firstElementChild.offsetWidth, max = 620;
+      if (w > max) t.style.fontSize = Math.max(40, Math.floor(124 * max / w)) + 'px';
+    });
+  }
+
+  // Entrada de la batalla: los dos cromos se pegan de un manotazo, el VS se pinta a espray con sus
+  // chorretones y los nombres se firman debajo. Se lanza con la cortinilla todavía tapando; los
+  // tiempos (ms) cuentan desde ese momento.
+  async function enterVs() {
+    const q = s => showEl.querySelector(s), qa = s => [...showEl.querySelectorAll(s)];
+    const root = q('.show-in');
+    const alive = () => root.isConnected;   // false si se cambió de escena mientras tanto
+    const back = { fill: 'backwards' };
+    const t0 = performance.now();
+    const at = ms => wait(Math.max(0, ms - (performance.now() - t0)));   // espera hasta ese instante de la entrada
+    // barrido de pintura: descubre el elemento de izquierda a derecha
+    const sweep = (els, ms, deg = 90, each) => tween(ms, t => {
+      const x = -16 + t * 132;
+      els.forEach(e => setMask(e, `linear-gradient(${deg}deg, #000 ${x}%, transparent ${x + 16}%)`));
+      if (each) each(t);
+    }).then(() => els.forEach(clearMask));
+
+    const SLAP = { a: 380, b: 800 }, D = 300;   // cuándo sale cada cromo y lo que tarda en llegar a la pared
+    const VS_T = 1320, VS_D = 720;              // cuándo empieza a pintarse el VS y lo que tarda
+    const SIGN = { a: 2150, b: 2450 };          // cuándo se firma cada nombre
+
+    // lo pintado empieza sin pintar
+    const plantilla = q('.plantilla'), vs = qa('.spray span');
+    [plantilla, ...vs, ...qa('.firmaTag')].forEach(e => setMask(e, HIDE));
+
+    // los cromos: llegan girando desde fuera, rebotan un poco al pegarse y luego salta la cinta
+    for (const side of ['a', 'b']) {
+      const pg = q('.pegado.' + side), dir = side === 'a' ? -1 : 1, rot = VS_ROT[side];
+      pg.animate([
+        { transform: `translate(${dir * 130}px, -50px) rotate(${rot + dir * 14}deg) scale(1.55)`, opacity: 0, easing: 'cubic-bezier(.6, 0, .9, .5)' },
+        { transform: `rotate(${rot - dir * 1.2}deg) scale(.97)`, opacity: 1, offset: .75, easing: 'cubic-bezier(.2, .9, .3, 1)' },
+        { transform: `rotate(${rot}deg)`, opacity: 1 }
+      ], { duration: D, delay: SLAP[side], ...back });
+      pg.querySelectorAll('i').forEach((t, i) => t.animate([{ opacity: 0, scale: '1.6' }, { opacity: 1, scale: '1' }],
+        { duration: 130, delay: SLAP[side] + D + 40 + i * 55, easing: 'ease-out', ...back }));
+    }
+    // motas del VS; los chorretones empiezan sin salir (bajan cuando se pinta el VS, más abajo)
+    qa('.mota').forEach((m, i) => m.animate([{ opacity: 0, scale: '.2' }, { opacity: m.style.opacity, scale: '1' }],
+      { duration: 150, delay: VS_T + ((i * 37) % 100) / 100 * VS_D, ...back }));
+    const chorros = qa('.chorros path');
+    chorros.forEach(p => p.setAttribute('d', ''));
+    // las firmas sueltas y la firma de giga109, al final
+    [...qa('.garabato'), q('.firma')].forEach((g, i) => g.animate([{ opacity: 0 }, { opacity: 1 }],
+      { duration: 450, delay: SIGN.b + 350 + i * 120, ...back }));
+
+    await at(260);                      // la cortinilla empieza a retirarse: sale el rótulo de la ronda
+    if (!alive()) return;
+    sweep([plantilla], 420);
+    for (const side of ['a', 'b']) {    // golpe de cada cromo al pegarse
+      await at(SLAP[side] + D * .75);
+      if (!alive()) return;
+      Sound.thud();
+      shake(side === 'a' ? 6 : 7, 250);
+    }
+    await at(VS_T);                     // el VS, de un trazo de espray con sus salpicaduras
+    if (!alive()) return;
+    Sound.spray(VS_D / 1000 + .3);
+    // cada chorretón empieza a bajar cuando el trazo de espray pasa por encima de él; los largos tardan más
+    chorros.forEach((p, i) => {
+      const sp = VS_DRIPS[i];
+      wait(VS_D * (.2 + .7 * (sp.x + 330) / 660)).then(() => {
+        if (alive()) tween(900 + sp.len * 6.5, e => p.setAttribute('d', dripPath(sp, sp.len * e)), easeDrip);
+      });
+    });
+    let dots = 0;
+    await sweep(vs, VS_D, 100, t => {
+      while (dots < t * 16) {
+        dots++;
+        speckle(W / 2 + (-330 + t * 660 + rand(-40, 40)) * VS_SCALE, 410 + rand(-200, 190) * VS_SCALE, 62 * VS_SCALE);
+      }
+    });
+    for (const side of ['a', 'b']) {    // los dos nombres, firmados uno detrás de otro
+      await at(SIGN[side]);
+      if (!alive()) return;
+      Sound.spray(.5);
+      sweep([q('.firmaTag.' + side)], 360);
+    }
+    await at(SIGN.b + 700);
+  }
+
+  /* ---------- Turno: quién rapea en la batalla presentada ----------
+     El editor marca quién tiene el turno (state.vsTurn). Al que lo coge se le despegan los celos, su
+     cromo se endereza y se adelanta con un foco detrás, y se le pega el rótulo "AL MICRO"; el rival se
+     queda pegado y apagado. Al soltarlo, el cromo vuelve torcido a la pared y se le pegan otra vez. */
+  let vsTurn = null;                              // el turno que muestra ahora la pantalla: 0 (izquierda), 1 (derecha) o null
+  const VS_SIDES = ['a', 'b'];
+  const VS_ON = 'translateY(-10px) scale(1.1)';   // postura del cromo del que rapea (igual que .pegado.on en pantalla.css)
+
+  // Los celos se levantan de uno en uno y caen; después el cromo se endereza y se le pega el rótulo
+  async function peelCard(side) {
+    const pg = showEl.querySelector('.pegado.' + side);
+    if (!pg) return;
+    const rot = VS_ROT[side];
+    const tapes = [...pg.querySelectorAll('i')];
+    const GAP = 95;                               // ms entre un celo y el siguiente
+    tapes.forEach((t, i) => {
+      const s = i % 2 ? 1 : -1;                   // hacia qué lado gira al caer
+      // con translate / rotate / scale sueltos, el giro propio de cada celo (su transform) se conserva
+      t.animate([
+        { visibility: 'visible', translate: '0 0', rotate: '0deg', scale: '1', opacity: 1, easing: 'ease-out' },
+        { visibility: 'visible', translate: '0 -9px', rotate: `${s * 12}deg`, scale: '1.14', opacity: 1, offset: .2, easing: 'cubic-bezier(.5, 0, .9, .6)' },
+        { visibility: 'visible', translate: `${s * 36}px 620px`, rotate: `${s * 110}deg`, scale: '1', opacity: 0 }
+      ], { duration: 760, delay: i * GAP, fill: 'backwards' });
+      wait(i * GAP).then(() => Sound.snip());
+    });
+    const T = tapes.length * GAP + 120;           // el cromo espera a que suelten los celos
+    pg.animate([
+      { transform: `rotate(${rot}deg)`, easing: 'cubic-bezier(.3, 0, .2, 1)' },
+      { transform: `translateY(-14px) scale(1.13) rotate(${-rot * .35}deg)`, offset: .7, easing: 'ease-out' },
+      { transform: VS_ON }
+    ], { duration: 460, delay: T, fill: 'backwards' });
+    pg.querySelector('.micro').animate(
+      [{ visibility: 'visible', opacity: 0, scale: '1.8' }, { visibility: 'visible', opacity: 1, scale: '1' }],
+      { duration: 170, delay: T + 430, easing: 'cubic-bezier(.3, 1.3, .5, 1)', fill: 'backwards' });
+    wait(T).then(() => Sound.whoosh());
+    wait(T + 430).then(() => Sound.thud());
+    await wait(T + 620);
+  }
+
+  // El cromo vuelve torcido a la pared y los celos se pegan otra vez de un manotazo
+  async function restickCard(side) {
+    const pg = showEl.querySelector('.pegado.' + side);
+    if (!pg) return;
+    const rot = VS_ROT[side];
+    pg.animate([
+      { transform: VS_ON, easing: 'cubic-bezier(.5, 0, .8, .5)' },
+      { transform: `rotate(${rot * 1.35}deg) scale(.985)`, offset: .72, easing: 'ease-out' },
+      { transform: `rotate(${rot}deg)` }
+    ], { duration: 320 });
+    pg.querySelector('.micro').animate(
+      [{ visibility: 'visible', opacity: 1 }, { visibility: 'visible', opacity: 0 }], { duration: 140 });
+    [...pg.querySelectorAll('i')].forEach((t, i) => {
+      t.animate([{ opacity: 0, scale: '1.6' }, { opacity: 1, scale: '1' }],
+        { duration: 130, delay: 250 + i * 60, easing: 'ease-out', fill: 'backwards' });
+      wait(250 + i * 60).then(() => Sound.snip());
+    });
+    await wait(250 + 4 * 60 + 150);
+  }
+
+  // Deja en pantalla el turno que diga el estado (solo si la escena es una batalla presentada)
+  async function applyTurn(st, { instant = false } = {}) {
+    const sc = CB.scene(st);
+    if (!sc || sc.kind !== 'vs' || sc.key !== sceneId) return;
+    const turn = sc.turn, prev = vsTurn;
+    if (turn === prev) return;
+    vsTurn = turn;
+    VS_SIDES.forEach((side, i) => {
+      const on = turn === i, off = turn !== null && !on;
+      const pg = showEl.querySelector('.pegado.' + side), name = showEl.querySelector('.firmaTag.' + side);
+      pg.classList.toggle('on', on);
+      pg.classList.toggle('off', off);
+      name.classList.toggle('on', on);
+      name.classList.toggle('off', off);
+      showEl.querySelector('.foco.' + side).classList.toggle('on', on);
+    });
+    if (instant) return;
+    const jobs = [];
+    if (prev !== null) jobs.push(restickCard(VS_SIDES[prev]));
+    // si hay relevo, el que entra empieza un momento después de que el otro suelte
+    if (turn !== null) jobs.push(wait(prev !== null ? 180 : 0).then(() => peelCard(VS_SIDES[turn])));
+    await Promise.all(jobs);
+  }
+
+  // Cortinilla: una banda cruza la ventana; cuando lo tapa todo se cambia de escena debajo.
+  // variant = clase extra ('papel' para la presentación de batalla; sin ella, la roja de los shows)
+  async function wipe(onCovered, variant = '') {
     const w = document.createElement('div');
-    w.className = 'wipe';
+    w.className = 'wipe' + (variant ? ' ' + variant : '');
     stage.insertBefore(w, $('#ticker'));
     const ease = 'cubic-bezier(.7, 0, .3, 1)', SK = 'skewX(-10deg)';
     Sound.whoosh();
@@ -912,8 +1170,6 @@
     const cartel = q('.cartel'), papel = q('.papel');
     const back = { fill: 'backwards' };
     q('.rays').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1400, delay: 200, ...back });
-    q('.arc').animate([{ transform: 'translateY(30%) scale(.5)', opacity: 0 }, { transform: 'none', opacity: 1 }],
-      { duration: 900, delay: 120, easing: 'cubic-bezier(.2, 1.1, .3, 1)', ...back });
     showEl.querySelectorAll('.row').forEach((row, i) => row.animate(
       [{ transform: `translateX(${i % 2 ? 340 : -340}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
       { duration: 700, delay: 160 + i * 60, easing: 'cubic-bezier(.2, .8, .2, 1)', ...back }));
@@ -926,10 +1182,6 @@
       { transform: `${base} scale(1.02) rotate(-2.4deg)`, opacity: 1, offset: .82 },
       { transform: `${base} rotate(-2deg)`, opacity: 1 }
     ], { duration: D, delay: T0, ...back });
-    // las hojas de detrás se abren en abanico con el golpe
-    showEl.querySelectorAll('.hoja').forEach((h, i) => h.animate(
-      [{ transform: 'rotate(0deg)' }, { transform: `rotate(${HOJAS[i] * 1.5}deg)`, offset: .6 }, { transform: `rotate(${HOJAS[i]}deg)` }],
-      { duration: 620, delay: HIT, easing: 'cubic-bezier(.2, .8, .3, 1)', ...back }));
     [q('.directo'), q('.firma')].forEach(n => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: HIT + 250, ...back }));
 
     await wait(HIT);
@@ -957,17 +1209,22 @@
     await wait(700);
   }
 
-  // Pone en pantalla la escena que diga el estado: un show o el cuadro
+  // Pone en pantalla la escena que diga el estado: un show, la presentación de una batalla o el cuadro
   async function applyScene(st, { instant = false } = {}) {
-    const next = CB.showById(st.show);
-    const id = next ? next.id : null;
+    const next = CB.scene(st);
+    const id = next ? next.key : null;
     if (id === sceneId) return;
+    const vs = !!next && next.kind === 'vs';
     let entered = null;
     const swap = () => {
       sceneId = id;   // se apunta al cambiar de verdad: si la cortinilla fallara, el siguiente aviso lo reintenta
+      sceneShow = next && next.kind === 'show' ? next.show : null;
       stage.classList.toggle('en-show', !!next);
-      if (next) {
-        buildShow(next);
+      if (vs) {
+        buildVs(st, next);
+        if (!instant) entered = enterVs();
+      } else if (next) {
+        buildShow(next.show);
         if (!instant) entered = enterShow();
       } else {
         showEl.hidden = true;
@@ -978,7 +1235,7 @@
       }
     };
     if (instant) { swap(); return; }
-    await wipe(swap);
+    await wipe(swap, vs ? 'papel' : '');
     if (entered) await entered;
   }
 
@@ -1032,6 +1289,7 @@
   // Atiende un aviso del editor: pone la escena que toque y, si trae un ganador, hace su efecto
   async function handleSignal(msg) {
     const st = await CB.load();
+    Cards.setContext(st);   // por si la escena que toca (batalla, show) pinta tarjetas antes del cuadro
     const ev = msg.event;
     const valid = ev && st.size === ev.size && st.results[CB.rkey(ev.r, ev.m)] === ev.w;
     // Con la ventana oculta (minimizada, tapada del todo o en otra pestaña) el navegador no pinta y
@@ -1039,6 +1297,8 @@
     const hidden = document.hidden;
     // primero la escena (show ↔ cuadro); el efecto de un ganador solo se ve con el cuadro en pantalla
     try { await applyScene(st, { instant: hidden }); } catch (e) { console.error(e); }
+    // y, si hay una batalla presentada, quién tiene el turno
+    try { await applyTurn(st, { instant: hidden }); } catch (e) { console.error(e); }
     if (valid && !sceneId && !hidden) {
       try {
         await playEvent(st, ev);
@@ -1078,6 +1338,7 @@
   // cada paso por separado: si uno falla, los demás (y los avisos del editor) siguen funcionando
   const st0 = await CB.load();
   try { render(st0); } catch (e) { console.error(e); }
-  applyScene(st0, { instant: true }).catch(e => console.error(e));   // si se recarga en mitad de un show, sigue en el show
+  // si se recarga en mitad de un show o de una batalla, sigue ahí (y con el turno que hubiera)
+  applyScene(st0, { instant: true }).then(() => applyTurn(st0, { instant: true })).catch(e => console.error(e));
   try { titleCheck(st0); } catch (e) { console.error(e); }
 })();

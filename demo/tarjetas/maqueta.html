@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Maquetas de tarjetas</title>
+<style>
+@font-face { font-family: 'Archivo'; src: url('../../fonts/Archivo.ttf') format('truetype'); font-weight: 100 900; font-stretch: 62% 125%; font-style: normal; }
+@font-face { font-family: 'Archivo'; src: url('../../fonts/Archivo-Italic.ttf') format('truetype'); font-weight: 100 900; font-stretch: 62% 125%; font-style: italic; }
+@font-face { font-family: 'Tag'; src: url('../../fonts/SedgwickAveDisplay-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Cartel'; src: local('Impact'); }
+:root { --red: #e6261c; --cream: #ece4d4; --ink: #0b0a0a; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; width: 2400px; color: var(--cream); font-family: Archivo, Arial, sans-serif;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .96  0 0 0 0 .9  0 0 0 .06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    #060505;
+}
+.sheet { padding: 30px 40px 36px; }
+.sheet > header h1 { margin: 0; font: italic 900 46px/1 Archivo; font-stretch: 125%; color: var(--red); text-transform: uppercase; letter-spacing: -.02em; }
+.sheet > header p { margin: 10px 0 0; font: 500 21px/1.35 Archivo; color: rgba(236,228,212,.82); max-width: 2000px; }
+.cols { display: flex; gap: 40px; margin-top: 26px; align-items: flex-start; }
+.col h2 { margin: 0 0 4px; font: 800 17px/1.1 Archivo; font-stretch: 112%; letter-spacing: .14em; color: var(--red); text-transform: uppercase; white-space: nowrap; }
+.col h3 { margin: 0 0 14px; font: 500 15px/1.2 Archivo; color: rgba(236,228,212,.6); white-space: nowrap; }
+.area { height: 600px; display: flex; flex-direction: column; }
+.cell { flex: 1; display: flex; align-items: center; }
+.pairrow { display: flex; gap: 20px; align-items: center; height: 600px; }
+.how { width: 520px; }
+.how .step { display: flex; align-items: center; gap: 18px; margin-bottom: 26px; }
+.how .raw { flex: none; position: relative; }
+.how .raw img { display: block; width: 132px; height: 176px; object-fit: cover; border: 1px solid rgba(236,228,212,.3); }
+.how .raw span, .how .cap { font: 500 14px/1.25 Archivo; color: rgba(236,228,212,.6); }
+.how .raw span { display: block; margin-top: 6px; }
+.how .arrow { font: 900 34px/1 Archivo; color: var(--red); flex: none; }
+
+/* ============ Tarjeta: base ============ */
+.tc { position: relative; flex: none; overflow: hidden; color: var(--cream); }
+.tc .ph { position: relative; overflow: hidden; background: var(--ink); }
+.tc .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+.tc img.bw { filter: grayscale(1) contrast(1.22) brightness(.94); }
+.tc img.duo { filter: url(#duo); }
+.tc .nm { display: inline-block; white-space: nowrap; text-transform: uppercase; line-height: 1; }
+.tc .fitbox { display: flex; align-items: center; justify-content: center; overflow: hidden; min-width: 0; }
+.grainy::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: overlay; opacity: .4;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .88  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+/* ============ 1 · CARTEL (como los carteles de la serie) ============ */
+.s1 { background: #ee2419; box-shadow: 0 10px 24px rgba(0,0,0,.55); }
+.s1 .paper { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .3;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.012 .5' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .9 0 0 0 -.28'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"), url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.s1 .worn { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 .5em rgba(0,0,0,.45); border-radius: inherit;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .9  0 0 0 0 .85  0 0 0 4 -2.55'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); opacity: .5; }
+.s1 .nm { font-family: Cartel, Impact; color: var(--red); }
+.s1.v { display: flex; flex-direction: column; padding: .3em .32em .32em; border-radius: .22em; }
+.s1.v .mt { display: flex; justify-content: space-between; font: .36em/1 Cartel, Impact; color: var(--ink); text-transform: uppercase; padding: .15em .1em .5em; }
+.s1.v .band { background: var(--ink); height: 2.3em; padding: 0 .16em; }
+.s1.v .ph { flex: 1; }
+.s1.v .foot { background: var(--ink); margin-top: .3em; height: 1.05em; display: flex; align-items: center; justify-content: space-between; padding: 0 .28em; color: var(--red); font: .78em/1 Cartel, Impact; text-transform: uppercase; }
+.s1.h { display: flex; padding: .55em; gap: .55em; border-radius: .45em; }
+.s1.h .ph { width: 6.7em; }
+.s1.h .band { flex: 1; background: var(--ink); padding: 0 .5em; }
+.s1.h.R { flex-direction: row-reverse; }
+
+/* ============ 2 · SOL ROJO (como el cartel de ILLY) ============ */
+.s2 { background: #0d0c0b; box-shadow: 0 10px 24px rgba(0,0,0,.55); }
+.s2 .frame { position: absolute; inset: .2em; border: 1.5px solid rgba(236,228,212,.75); border-radius: .3em; pointer-events: none; }
+.s2 .nm { font: italic 900 1em/1 Archivo; font-stretch: 125%; color: var(--red); letter-spacing: -.035em; padding-right: .08em; }
+.s2.v { border-radius: .4em; }
+.s2.v .ph { position: absolute; left: 0; right: 0; top: 2.9em; bottom: 0; background: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 17%); mask-image: linear-gradient(to bottom, transparent 0, #000 17%); }
+.s2.v .ph img { object-position: 50% 18%; }
+.s2.v .ph img.duo { clip-path: circle(58% at 50% 108%); }
+.s2.v .top { position: absolute; left: .55em; right: .55em; top: .5em; height: 1.95em; }
+.s2.v .rule { position: absolute; left: 1.85em; right: 1.85em; top: 8.7em; display: flex; align-items: center; gap: .6em; font: 700 .3em/1 Archivo; letter-spacing: .12em; color: var(--cream); text-transform: uppercase; }
+.s2.v .rule i { flex: 1; height: 1px; background: rgba(236,228,212,.8); }
+.s2.v .mt { position: absolute; left: 1.85em; right: 1.85em; bottom: 1.7em; display: flex; justify-content: space-between; font: 700 .3em/1 Archivo; letter-spacing: .06em; color: var(--cream); text-transform: uppercase; text-shadow: 0 1px 3px #000; }
+.s2.h { display: flex; align-items: center; gap: .9em; padding: 0 1em 0 .7em; border-radius: .7em; }
+.s2.h .frame { inset: .35em; border-radius: .5em; border-width: 1px; }
+.s2.h .ph { width: 8em; height: 8em; border-radius: 50%; flex: none; box-shadow: 0 0 0 .22em var(--red); }
+.s2.h .ph img { object-position: 50% 20%; }
+.s2.h .fitbox { flex: 1; height: 100%; justify-content: flex-start; }
+.s2.h.R { flex-direction: row-reverse; padding: 0 .7em 0 1em; }
+.s2.h.R .fitbox { justify-content: flex-end; }
+
+/* ============ 3 · CROMO DE ÁLBUM ============ */
+.s3 { background: var(--cream); box-shadow: 3px 4px 0 1px #8f8678, 0 12px 26px rgba(0,0,0,.6); }
+.s3 .nm { font-family: Tag, cursive; color: var(--cream); text-transform: none; }
+.s3 .num { font: italic 900 1em/1 Archivo; font-stretch: 125%; color: var(--cream); background: var(--red); display: grid; place-items: center; letter-spacing: -.03em; }
+.s3.v { padding: .28em; border-radius: .38em; overflow: visible; }
+.s3.v .ph { position: absolute; inset: .28em; border-radius: .16em; }
+.s3.v .ph::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.8) 0, rgba(0,0,0,0) 42%); }
+.s3.v .num { position: absolute; left: .28em; top: .28em; width: 2em; height: 1.7em; font-size: .95em; border-radius: .16em 0 .3em 0; }
+.s3.v .plate { position: absolute; left: -.12em; right: -.12em; bottom: .8em; height: 2em; background: var(--ink); transform: rotate(-2.2deg); padding: 0 .4em; box-shadow: 0 .12em 0 var(--red), 0 .3em .5em rgba(0,0,0,.5); }
+.s3.h { display: flex; align-items: center; background: linear-gradient(90deg, rgba(236,228,212,.1), rgba(236,228,212,.02)); box-shadow: none; overflow: visible; border-radius: .5em; }
+.s3.h .ph { height: calc(100% - .9em); aspect-ratio: 3 / 4; margin: 0 .45em; border-radius: .3em; box-shadow: 0 0 0 .32em var(--cream), .42em .5em 0 .2em #8f8678; flex: none; }
+.s3.h .num { position: absolute; left: .1em; top: .1em; width: 2.2em; height: 2em; font-size: 2.1em; border-radius: .2em; box-shadow: 0 .1em .3em rgba(0,0,0,.6); }
+.s3.h .fitbox { flex: 1; height: 100%; padding: 0 .9em; }
+.s3.h.R { flex-direction: row-reverse; background: linear-gradient(270deg, rgba(236,228,212,.1), rgba(236,228,212,.02)); }
+.s3.h.R .num { left: auto; right: .1em; }
+
+/* ============ 4 · DUOTONO CON FRANJA ============ */
+.s4 { background: var(--ink); box-shadow: 0 0 0 2px rgba(236,228,212,.85), 0 12px 26px rgba(0,0,0,.6); }
+.s4 .nm { font-family: Cartel, Impact; color: var(--cream); }
+.s4 .dots { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .4;
+  background-image: radial-gradient(circle, #000 0 30%, transparent 35%); background-size: .2em .2em; }
+.s4 .chip { position: absolute; background: var(--ink); color: var(--cream); font: 1em/1 Cartel, Impact; text-transform: uppercase; display: grid; place-items: center; }
+.s4.v { border-radius: .28em; }
+.s4.v .ph { position: absolute; inset: 0; }
+.s4.v .ph::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.75) 0, rgba(0,0,0,0) 45%); }
+.s4.v .slash { position: absolute; left: -12%; right: -12%; bottom: 1.15em; height: 2.3em; background: var(--ink); transform: rotate(-7deg); padding: 0 16%; box-shadow: 0 -.1em 0 var(--cream), 0 .1em 0 var(--cream); }
+.s4.v .chip { left: 0; top: .55em; height: 1.05em; padding: 0 .5em 0 .45em; font-size: .62em; clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%); }
+.s4.h { display: flex; align-items: center; border-radius: .45em; box-shadow: 0 0 0 1.5px rgba(236,228,212,.7); }
+.s4.h .ph { position: absolute; left: 0; top: 0; bottom: 0; width: 42%; clip-path: polygon(0 0, 100% 0, 72% 100%, 0 100%); }
+.s4.h .fitbox { position: absolute; left: 43%; right: .7em; top: 0; bottom: .5em; }
+.s4.h .bar { position: absolute; left: 30%; right: 0; bottom: 0; height: .5em; background: var(--red); clip-path: polygon(1.2em 0, 100% 0, 100% 100%, 0 100%); }
+.s4.h.R .ph { left: auto; right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 28% 100%); }
+.s4.h.R .fitbox { left: .7em; right: 43%; }
+.s4.h.R .bar { left: 0; right: 30%; clip-path: polygon(0 0, calc(100% - 1.2em) 0, 100% 100%, 0 100%); }
+
+/* ============ 5 · PEGATINA "HOLA, ME LLAMO" ============ */
+.s5 { background: #151312; box-shadow: 0 0 0 2px rgba(236,228,212,.85), 0 12px 26px rgba(0,0,0,.6); }
+.s5 .nm { font-family: Tag, cursive; color: #141210; text-transform: none; }
+.s5 .stk { background: var(--red); border-radius: .32em; display: flex; flex-direction: column; box-shadow: 0 .25em .6em rgba(0,0,0,.55); }
+.s5 .stk .hd { color: #fff; text-align: center; font: 900 1em/1 Archivo; font-stretch: 112%; text-transform: uppercase; letter-spacing: .04em; }
+.s5 .stk .hd small { display: block; font: 600 .42em/1 Archivo; letter-spacing: .16em; margin-top: .25em; }
+.s5 .stk .bd { background: #f3ecde; flex: 1; margin: 0 .22em .22em; border-radius: .16em; padding: 0 .3em; }
+.s5.v { border-radius: .32em; }
+.s5.v .ph { position: absolute; inset: 0; }
+.s5.v .stk { position: absolute; left: .55em; right: .55em; bottom: .6em; height: 3.5em; transform: rotate(-3deg); }
+.s5.v .stk .hd { font-size: .62em; padding: .38em 0 .32em; }
+.s5.h { display: flex; align-items: center; gap: .5em; background: none; box-shadow: none; overflow: visible; }
+.s5.h .ph { height: calc(100% - 1.2em); aspect-ratio: 3 / 4; margin-left: .5em; flex: none; box-shadow: 0 0 0 .3em var(--cream), 0 .3em .7em rgba(0,0,0,.6); transform: rotate(-4deg); }
+.s5.h .stk { flex: 1; height: calc(100% - .7em); min-width: 0; border-radius: .7em; transform: rotate(1deg); }
+.s5.h .stk .hd { font-size: 1.25em; padding: .28em 0 .22em; }
+.s5.h .stk .hd small { display: inline; font-size: .78em; margin: 0 0 0 .5em; }
+.s5.h .stk .bd { margin: 0 .4em .4em; border-radius: .35em; }
+.s5.h.R { flex-direction: row-reverse; }
+.s5.h.R .ph { margin: 0 .5em 0 0; transform: rotate(4deg); }
+.s5.h.tiny .stk .hd { color: transparent; font-size: .55em; padding: .2em 0; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- duotono: negro → rojo oscuro, blanco → rojo vivo algo claro -->
+  <filter id="duo" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values=".33 .5 .17 0 0  .33 .5 .17 0 0  .33 .5 .17 0 0  0 0 0 1 0"/>
+    <feComponentTransfer>
+      <feFuncR type="table" tableValues="0.16 0.62 0.93 1"/>
+      <feFuncG type="table" tableValues="0.02 0.08 0.17 0.56"/>
+      <feFuncB type="table" tableValues="0.02 0.06 0.13 0.48"/>
+    </feComponentTransfer>
+  </filter>
+</svg>
+<div class="sheet" id="sheet"></div>
+<script>
+const OP = +new URLSearchParams(location.search).get('op') || 1;
+const P = 'fotos/';
+const PEOPLE = [
+  ['Némesis', 's1027.jpg'], ['Krono', 'a1.jpg'], ['La Zeta', 's64.jpg'], ['Vandal', 'a2.jpg'],
+  ['Delirio', 's836.jpg'], ['Sombra', 'a3.jpg'], ['Malafé', 's375.jpg'], ['Ruina', 'a1.jpg'],
+  ['Ácido', 'a2.jpg'], ['Bruma', 's1027.jpg'], ['Vértigo', 'a3.jpg'], ['Ceniza', 's64.jpg'],
+  ['El Sepulturero', 's375.jpg'], ['Lobo', 'a1.jpg'], ['Filo', 's836.jpg'], ['Nocturno', 'a2.jpg']
+].map(([name, img], i) => ({ name, img: P + img, n: String(i + 1).padStart(2, '0') }));
+
+const STYLES = {
+  1: { name: 'Cartel', desc: 'El mismo cartel de la serie (Henkko, Santos): papel rojo gastado, banda negra con el nombre en Impact y la foto en blanco y negro. En las filas pequeñas queda la foto y la banda con el nombre.' },
+  2: { name: 'Sol rojo', desc: 'Como el cartel de ILLY: fondo negro con filete crema, nombre en cursiva roja y un sol rojo que tiñe la parte baja de la foto. En las filas pequeñas, la foto va dentro de un círculo rojo.' },
+  3: { name: 'Cromo de álbum', desc: 'Lo más parecido a lo que hay ahora, pero ya con plantilla: marco crema de cromo, foto en blanco y negro, número de participante y el nombre en la letra de grafiti sobre una placa negra.' },
+  4: { name: 'Duotono con franja', desc: 'La foto entera teñida en rojo y negro con trama de puntos, y una franja negra en diagonal con el nombre en Impact. En las filas pequeñas, la foto se corta en diagonal contra el nombre.' },
+  5: { name: 'Pegatina «Hola, me llamo»', desc: 'La pegatina clásica del grafiti: foto en blanco y negro y, encima, la pegatina roja con el nombre escrito a rotulador. En las filas pequeñas, la fila entera es la pegatina.' }
+};
+
+const fit = (max, name) => `<span class="nm" data-max="${max}">${name}</span>`;
+function card(op, p, w, h, layout, side) {
+  const u = (layout === 'v' ? w : h) / 10;
+  const cls = `tc ${layout} s${op}${side === 'R' ? ' R' : ''}${layout === 'h' && h < 40 ? ' tiny' : ''}`;
+  const st = `width:${w}px;height:${h}px;font-size:${u}px`;
+  const img = c => `<img class="${c}" src="${p.img}" alt="">`;
+  let inner = '';
+  if (op === 1) inner = layout === 'v'
+    ? `<div class="mt"><span>Empire Barber</span><span>Epicentro vol 2</span></div>
+       <div class="band fitbox">${fit(2.5, p.name)}</div>
+       <div class="mt" style="padding:.5em .1em .5em"><span>Hip Hop Kultura</span><span>Zona MC</span></div>
+       <div class="ph grainy">${img('bw')}</div>
+       <div class="foot"><span>Participante</span><span>Nº ${p.n}</span></div>
+       <i class="paper"></i><i class="worn"></i>`
+    : `<div class="ph">${img('bw')}</div><div class="band fitbox">${fit(7.2, p.name)}</div><i class="paper"></i><i class="worn"></i>`;
+  if (op === 2) inner = layout === 'v'
+    ? `<div class="ph grainy">${img('bw')}${img('duo')}</div>
+       <div class="top fitbox">${fit(1.95, p.name)}</div>
+       <div class="rule"><i></i><b>MC ${p.n}</b><i></i></div>
+       <div class="mt"><span>Hip Hop Kultura</span><span>Zona MC</span></div><i class="frame"></i>`
+    : `<div class="ph">${img('duo')}</div><div class="fitbox">${fit(4.6, p.name)}</div><i class="frame"></i>`;
+  if (op === 3) inner = layout === 'v'
+    ? `<div class="ph grainy">${img('bw')}</div><b class="num">${p.n}</b><div class="plate fitbox">${fit(1.55, p.name)}</div>`
+    : `<div class="ph">${img('bw')}</div><b class="num">${p.n}</b><div class="fitbox">${fit(4.4, p.name)}</div>`;
+  if (op === 4) inner = layout === 'v'
+    ? `<div class="ph">${img('duo')}<i class="dots"></i></div><div class="slash fitbox">${fit(2.1, p.name)}</div><b class="chip">MC ${p.n}</b>`
+    : `<div class="ph">${img('duo')}<i class="dots"></i></div><div class="fitbox">${fit(6.4, p.name)}</div><i class="bar"></i>`;
+  if (op === 5) inner = layout === 'v'
+    ? `<div class="ph grainy">${img('bw')}</div><div class="stk"><div class="hd">Hola<small>me llamo</small></div><div class="bd fitbox">${fit(1.75, p.name)}</div></div>`
+    : `<div class="ph">${img('bw')}</div><div class="stk"><div class="hd">Hola<small>me llamo</small></div><div class="bd fitbox">${fit(4.6, p.name)}</div></div>`;
+  return `<div class="${cls}" style="${st}">${inner}</div>`;
+}
+
+const rows = (n, w, h, off = 0) => Array.from({ length: n }, (_, i) =>
+  `<div class="cell">${card(OP, PEOPLE[(i + off) % PEOPLE.length], w, h, h > 200 ? 'v' : 'h', 'L')}</div>`).join('');
+const S = STYLES[OP];
+document.getElementById('sheet').innerHTML = `
+  <header><h1>Opción ${OP} · ${S.name}</h1><p>${S.desc}</p></header>
+  <div class="cols">
+    <div class="col how">
+      <h2>De la foto a la tarjeta</h2><h3>La foto del móvil tal cual, y lo que hace la plantilla sola</h3>
+      <div class="step">
+        <div class="raw"><img src="${PEOPLE[0].img}"><span>Foto del móvil</span></div>
+        <div class="arrow">→</div>
+        ${card(OP, PEOPLE[0], 300, 400, 'v')}
+      </div>
+      <div class="step">
+        <div class="raw"><img src="${PEOPLE[2].img}" style="width:84px;height:112px"><span>Foto del móvil</span></div>
+        <div class="arrow">→</div>
+        <div>${card(OP, PEOPLE[2], 392, 124, 'h', 'L')}<div class="cap" style="margin-top:10px">Fila de octavos, ampliada</div></div>
+      </div>
+    </div>
+    <div class="col"><h2>2 participantes</h2><h3>Final directa · 288 × 384 px</h3>
+      <div class="pairrow">${card(OP, PEOPLE[1], 288, 384, 'v')}${card(OP, PEOPLE[3], 288, 384, 'v')}</div></div>
+    <div class="col"><h2>4 participantes</h2><h3>Semifinales · 188 × 250</h3><div class="area">${rows(2, 187.5, 250, 4)}</div></div>
+    <div class="col"><h2>8 participantes</h2><h3>Cuartos · 260 × 130</h3><div class="area">${rows(4, 260, 130, 0)}</div></div>
+    <div class="col"><h2>16 participantes</h2><h3>Octavos · 218 × 69</h3><div class="area">${rows(8, 218, 69, 0)}</div></div>
+    <div class="col"><h2>32 participantes</h2><h3>Dieciseisavos · 158 × 32</h3><div class="area">${rows(16, 158, 31.5, 0)}</div></div>
+  </div>`;
+
+// encaja cada nombre en su hueco: del tamaño máximo hacia abajo hasta que quepa
+function fitAll() {
+  document.querySelectorAll('.nm[data-max]').forEach(el => {
+    const tc = el.closest('.tc'), u = parseFloat(tc.style.fontSize), box = el.parentElement;
+    const cs = getComputedStyle(box);
+    const avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const availH = box.clientHeight;
+    let size = +el.dataset.max * u;
+    el.style.fontSize = size + 'px';
+    const w = el.offsetWidth;
+    if (w > avail) size *= avail / w;
+    el.style.fontSize = size + 'px';
+    if (el.offsetHeight > availH * 1.02) { size *= availH / el.offsetHeight; el.style.fontSize = size + 'px'; }
+  });
+}
+document.fonts.ready.then(() => Promise.all([
+  document.fonts.load("40px Cartel"), document.fonts.load("40px Tag"), document.fonts.load("italic 900 40px Archivo"), document.fonts.load("900 40px Archivo")
+])).then(() => Promise.all([...document.images].map(i => i.decode ? i.decode().catch(() => {}) : 0))).then(() => { fitAll(); document.documentElement.dataset.ready = '1'; });
+</script>
+</body>
+</html>
