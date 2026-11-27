@@ -8,10 +8,14 @@
   <link rel="stylesheet" href="css/pantalla.css">
 </head>
 <body>
+  <!-- Filtros del tachón de grafiti (nombre del eliminado): borde áspero de espray y nube -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <filter id="rough" x="-2%" y="-2%" width="104%" height="104%">
-      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="7" result="t"/>
-      <feDisplacementMap in="SourceGraphic" in2="t" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    <filter id="strike-rough" x="-5%" y="-40%" width="110%" height="180%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="strike-mist" x="-10%" y="-80%" width="120%" height="260%">
+      <feGaussianBlur stdDeviation="2.2"/>
     </filter>
   </svg>
 
@@ -20,6 +24,8 @@
       <div class="glow" id="glow"></div>
 
       <div class="ticker" id="ticker"><div class="track" id="tickerTrack"></div></div>
+
+      <div class="firma">by <img src="giga109.svg" alt="giga109"></div>
 
       <header>
         <h1 id="title"><span></span></h1>
@@ -40,7 +46,6 @@
         <span id="br"></span>
       </footer>
 
-      <div class="frame"></div>
       <div class="grain-all"></div>
     </div>
     <div id="fx"></div>

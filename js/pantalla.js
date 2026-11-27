@@ -1,7 +1,7 @@
 /* Pantalla pública del cruce */
 (async function () {
   const W = 1920, H = 1080;
-  const AREA = { x: 70, y: 344, w: 1780, h: 634 };
+  const AREA = { x: 70, y: 286, w: 1780, h: 600 };   // centrado entre la cabecera y el pie
   const NAME_H = 26;
   const PREVIEW = new URLSearchParams(location.search).has('preview');
   if (PREVIEW) document.body.classList.add('preview');
@@ -71,14 +71,16 @@
             if (cw > boxW) { cw = boxW; ch = cw / 0.75; }
             const top = cy - (ch + NAME_H) / 2;
             const card = { x: boxX + (boxW - cw) / 2, y: top, w: cw, h: ch };
-            g = { mode: 'full', x: boxX, y: top, w: boxW, h: ch + NAME_H, card, font: Math.max(13, Math.min(22, cw / 6.5)) };
+            g = { mode: 'full', x: boxX, y: top, w: boxW, h: ch + NAME_H, card, font: Math.max(13, Math.min(22, cw / 6.5)),
+              // alto para el nombre: su franja + el hueco libre hasta la foto de abajo
+              nameH: NAME_H - 9 + Math.max(0, cellH - ch - NAME_H - 8) };
           } else {
             const h = Math.min(cellH - 6, 130);
             const tw = (h - 6) * 0.75;
             const card = side === 'L'
               ? { x: boxX + 3, y: cy - h / 2 + 3, w: tw, h: h - 6 }
               : { x: boxX + boxW - 3 - tw, y: cy - h / 2 + 3, w: tw, h: h - 6 };
-            g = { mode: 'compact', x: boxX, y: cy - h / 2, w: boxW, h, card, font: Math.max(12, Math.min(22, h * 0.3, (boxW - tw - 22) / 6)) };
+            g = { mode: 'compact', x: boxX, y: cy - h / 2, w: boxW, h, card, font: Math.max(12, Math.min(22, h * 0.3, (boxW - tw - 22) / 6)), nameH: h - 8 };
           }
           Object.assign(g, { side, r, s, cy: g.card.y + g.card.h / 2 });
           const outerRect = g.mode === 'full' ? g.card : g;
@@ -100,12 +102,17 @@
     const free = (L.center - chw - 2 * fw) / 2 - 12;
     const G2 = Math.max(26, Math.min(130, free));
     const fFont = Math.max(15, Math.min(30, fw / 7));
+    // cuánto pueden salirse por los lados el nombre del finalista y la placa del campeón
+    // sin pisarse entre ellos (en cuadros grandes el hueco G2 es estrecho)
+    const room = Math.max(0, G2 - 6);
+    const plateExt = Math.min(40, room * 2 / 3), finExt = Math.min(20, room - plateExt);
     const finalist = (side, s) => {
       const x = side === 'L' ? cx - chw / 2 - G2 - fw : cx + chw / 2 + G2;
       const card = { x, y: cy - fh / 2 - NAME_H / 2, w: fw, h: fh };
       return {
         mode: 'full', side, r: k - 1, s, card, font: fFont,
-        x: x - 20, y: card.y, w: fw + 40, h: fh + NAME_H,
+        x: x - finExt, y: card.y, w: fw + 2 * finExt, h: fh + NAME_H,
+        nameH: AREA.y + AREA.h - (card.y + fh) - 9,
         cy: card.y + fh / 2,
         outX: side === 'L' ? x + fw : x, inL: x, inR: x + fw
       };
@@ -116,7 +123,8 @@
     slots[k + '-0'] = {
       mode: 'full', champ: true, side: 'C', r: k, s: 0, card: champCard,
       font: Math.max(18, Math.min(38, chw / 6.5)),
-      x: champCard.x - 40, y: champCard.y, w: chw + 80, h: chh + 80,
+      x: champCard.x - plateExt, y: champCard.y, w: chw + 2 * plateExt, h: chh + 80,
+      nameH: AREA.y + AREA.h - (champCard.y + chh) - 26,
       cy: slots[(k - 1) + '-0'].cy, inL: champCard.x, inR: champCard.x + chw
     };
     labels.push({ x: cx, y: champCard.y - 34, text: 'FINAL', center: true });
@@ -147,14 +155,24 @@
     if (!p) cls.push('tbd');
     if (g.champ) cls.push('champ');
     if (opts.hide === key) cls.push('hidden');
-    const style = `left:${g.x}px;top:${g.y}px;width:${g.w}px;${g.mode === 'compact' ? `height:${g.h}px;` : ''}font-size:${g.font}px`;
+    // --d: desfase del destello de cada cromo, para que no brillen todos a la vez
+    const sideOff = g.side === 'R' ? 2.1 : g.side === 'C' ? 1.2 : 0;
+    const glint = `--d:${((g.s * 3.1 + g.r * 1.7 + sideOff * 2.3) % 14).toFixed(2)}s;`;   // repartido en el ciclo de 14 s
+    const style = `left:${g.x}px;top:${g.y}px;width:${g.w}px;${g.mode === 'compact' ? `height:${g.h}px;` : ''}font-size:${g.font}px;${glint}`;
     const cardStyle = `width:${g.card.w}px;height:${g.card.h}px;`;
-    const card = (p && status === 'out')
+    // faceDown: el ganador ya está en su hueco pero la carta sigue boca abajo hasta que flip() la gire
+    const faceDown = opts.faceDown === key && p;
+    let card = (p && status === 'out')
       ? Cards.torn(p, false, g.card.w, cardStyle)
-      : Cards.cromo(p, g.card.w, cardStyle);
-    const name = (st.showNames || !p || !p.img) && p ? `<div class="name">${esc(p.name)}</div>` : '';
-    const extra = g.champ ? `<div class="plate" style="font-size:${g.font}px">${p ? esc(p.name) : 'CAMPEÓN'}</div>` : name;
-    return `<div class="${cls.join(' ')}" data-key="${key}" style="${style}">${card}${extra}</div>`;
+      : Cards.cromo(p, g.card.w, cardStyle + (faceDown ? 'display:none;' : ''));
+    if (faceDown) card = Cards.cromo(null, g.card.w, cardStyle).replace('class="cromo empty"', 'class="cromo empty flip-back"') + card;
+    const hideLabel = faceDown ? ' style="opacity:0"' : '';
+    const name = (st.showNames || !p || !p.img) && p ? `<div class="name"${hideLabel}>${esc(p.name)}</div>` : '';
+    // placa del campeón: boca abajo sigue diciendo CAMPEÓN y flip() pone el nombre al girarla
+    const extra = g.champ
+      ? `<div class="plate" style="font-size:${g.font}px"${faceDown ? ` data-reveal="${esc(p.name)}"` : ''}>${p && !faceDown ? esc(p.name) : 'CAMPEÓN'}</div>`
+      : name;
+    return `<div class="${cls.join(' ')}" data-key="${key}" data-nh="${Math.round(g.nameH || 0)}" style="${style}">${card}${extra}</div>`;
   }
 
   function wiresHTML(st, opts) {
@@ -197,7 +215,7 @@
     const ticker = $('#ticker'), track = $('#tickerTrack');
     ticker.classList.toggle('empty', !items.length);
     if (!items.length) { track.innerHTML = ''; return; }
-    const unit = items.map(t => `<span class="ti">${esc(t)}</span><span class="ts">✶</span>`).join('');
+    const unit = items.map(t => `<span class="ti">${esc(t)}</span><span class="ts star3d" aria-hidden="true"></span>`).join('');
     track.innerHTML = `<div class="group">${unit}</div>`;
     const g = track.firstElementChild;
     const reps = Math.max(1, Math.ceil(W / Math.max(1, g.offsetWidth)));
@@ -205,6 +223,145 @@
     const gw = g.offsetWidth;
     track.innerHTML = g.outerHTML + g.outerHTML;
     track.style.animationDuration = (gw / speed).toFixed(2) + 's';
+  }
+
+  /* Encaja cada nombre en su hueco: si no cabe, encoge la letra en una línea o,
+     si es largo y así queda más grande, lo parte en dos líneas equilibradas. */
+  const NAME_MIN = 11;
+  const measureCtx = document.createElement('canvas').getContext('2d');
+  function fitNames(els = slotsEl.querySelectorAll('.slot .name, .slot .plate')) {
+    for (const el of els) {
+      const slot = el.parentElement;
+      const cs = getComputedStyle(el);
+      const F = parseFloat(cs.fontSize);
+      const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      const availW = (slot.classList.contains('compact') ? el.clientWidth : slot.clientWidth) - padX;
+      const textW = el.scrollWidth - padX;
+      if (!availW || textW <= availW) continue;   // ya cabe (o no se ve)
+
+      // 1) una línea, encogiendo
+      let size = F * availW / textW, two = false;
+
+      // 2) dos líneas: corte en el espacio que deja las dos mitades más parejas
+      const words = el.textContent.trim().toUpperCase().split(/\s+/);
+      const maxH = +slot.dataset.nh || 0;
+      const lh = parseFloat(cs.lineHeight) / F || 1.15;
+      if (words.length > 1 && maxH) {
+        measureCtx.font = `${cs.fontStyle} ${cs.fontWeight} 100px ${cs.fontFamily}`;
+        const mw = s => measureCtx.measureText(s).width;
+        const total = mw(words.join(' '));
+        let half = Infinity;
+        for (let i = 1; i < words.length; i++) {
+          half = Math.min(half, Math.max(mw(words.slice(0, i).join(' ')), mw(words.slice(i).join(' '))));
+        }
+        const s2w = Math.min(F, F * availW / (textW * half / total));
+        const s2 = Math.min(s2w, maxH / (2 * lh));
+        if (s2 > size * 1.15) { size = s2; two = true; }
+        // último recurso antes de cortar: dos líneas pequeñas usando el margen hasta la foto de abajo
+        else if (size < NAME_MIN) { size = Math.min(s2w, (maxH + 8) / (2 * lh)); two = true; }
+      }
+
+      size = Math.max(NAME_MIN, Math.floor(size * 2) / 2);
+      el.classList.toggle('two', two);
+      el.style.fontSize = size + 'px';
+      // ajuste fino por si la medida se ha quedado corta: en una línea, que no se salga de ancho;
+      // en dos, que no haga falta una tercera (la letra de grafiti siempre sobresale 1-2px de alto, eso no cuenta)
+      const overflows = () => el.scrollWidth > el.clientWidth + 1 || (two && el.scrollHeight > el.clientHeight + size * 0.5);
+      for (let n = 0; n < 12 && size > NAME_MIN && overflows(); n++) {
+        size = Math.max(NAME_MIN, size - 0.5);
+        el.style.fontSize = size + 'px';
+      }
+    }
+  }
+
+  /* Tachón de grafiti sobre el nombre del que pierde: un trazo gordo a espray que serpentea
+     por encima de cada línea del nombre (sustituye a la raya roja recta). */
+  function strikeNames(els = slotsEl.querySelectorAll('.slot.out > .name')) {
+    for (const el of els) {
+      el.querySelectorAll('.strike').forEach(n => n.remove());
+      const text = el.firstChild;
+      if (!text || text.nodeType !== 3 || !el.offsetWidth) continue;
+      const box = el.getBoundingClientRect();
+      const k = box.width / el.offsetWidth;                 // escala del escenario en la ventana
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const lines = [];                                     // un rectángulo por línea de texto
+      for (const r of range.getClientRects()) {
+        const l = lines.find(q => Math.abs(q.top - r.top) < 3);
+        if (l) { l.left = Math.min(l.left, r.left); l.right = Math.max(l.right, r.right); }
+        else lines.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+      }
+      // trazo "a mano": cada tachón distinto (depende del nombre y del hueco), pero fijo entre repintados
+      const slotKey = el.parentElement.dataset.key || '';
+      let seed = [...(slotKey + '|' + el.textContent)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 2147483647, 7) || 7;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let s = 0; s < 3; s++) rnd();   // descarta los primeros valores (muy parecidos entre semillas cercanas)
+      const between = (a, b) => a + rnd() * (b - a);
+      const F = v => v.toFixed(1);
+      for (const l of lines) {
+        const x = (l.left - box.left) / k, y = (l.top - box.top) / k;
+        const w = Math.min((l.right - l.left) / k, el.clientWidth - x), h = (l.bottom - l.top) / k;
+        if (w < 4 || h < 4) continue;
+        const sw = Math.max(3, h * between(.22, .3)), A = h * between(.11, .2);
+        // empieza y acaba en sitios distintos: a veces antes del nombre, a veces se pasa
+        const x0 = between(-.06, .1) * w, x1 = w * between(.9, 1.07);
+        const y0 = h * between(.4, .64), y1 = h * between(.4, .64);          // inclinación
+        const n = Math.max(2, Math.round((x1 - x0) / (h * between(.5, .85))));
+        // medias ondas de largo desigual
+        const lens = Array.from({ length: n }, () => between(.65, 1.35));
+        const tot = lens.reduce((a, b) => a + b, 0);
+        let dir = rnd() < .5 ? -1 : 1, px = x0, py = y0;
+        let d = `M${F(px)} ${F(py)}`;
+        lens.forEach((len, i) => {
+          const nx = i === n - 1 ? x1 : px + (x1 - x0) * len / tot;
+          const base = y0 + (y1 - y0) * (nx - x0) / (x1 - x0);
+          const ny = base + (rnd() - .5) * A * .7;
+          const amp = A * between(1.2, 2.6) * dir;
+          const c1x = px + (nx - px) * between(.15, .45), c2x = px + (nx - px) * between(.55, .85);
+          d += `C${F(c1x)} ${F(base + amp * between(.7, 1.3))} ${F(c2x)} ${F(base + amp * between(.7, 1.3))} ${F(nx)} ${F(ny)}`;
+          px = nx; py = ny; dir = -dir;
+        });
+        // remate: un gancho al final o una segunda pasada de vuelta más corta
+        const extra = rnd();
+        if (extra < .3) {
+          d += `Q${F(px + h * .25)} ${F(py + dir * A * 2.2)} ${F(px - h * .15)} ${F(py + dir * A * 2.8)}`;
+        } else if (extra < .55) {
+          const back = px - (x1 - x0) * between(.3, .6), by = py + h * between(-.2, .2);
+          d += `C${F(px + h * .3)} ${F(py + dir * A * 2)} ${F((px + back) / 2)} ${F(by - dir * A * 2.4)} ${F(back)} ${F(by)}`;
+        }
+        let dots = '';
+        for (let i = 0, nd = Math.round(between(1, 2.2) * Math.max(1, w / (h * 1.8))); i < nd; i++) {
+          dots += `<circle cx="${F(between(x0, x1))}" cy="${F(h * between(.15, .9))}" r="${F(sw * between(.1, .34))}"/>`;
+        }
+        el.insertAdjacentHTML('beforeend',
+          `<svg class="strike" width="${w.toFixed(1)}" height="${h.toFixed(1)}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" aria-hidden="true">
+            <path class="mist" d="${d}" stroke-width="${(sw * 2.1).toFixed(1)}" pathLength="1"/>
+            <path class="ink" d="${d}" stroke-width="${sw.toFixed(1)}" pathLength="1"/>
+            <g class="dots">${dots}</g>
+          </svg>`);
+      }
+    }
+  }
+
+  // El tachón del recién eliminado se pinta en directo, de izquierda a derecha
+  async function sprayStrike(key) {
+    const nameEl = slotsEl.querySelector(`[data-key="${key}"] > .name`);
+    const svgs = nameEl ? [...nameEl.querySelectorAll('.strike')] : [];
+    if (!svgs.length) return;
+    // todas las líneas empiezan sin pintar; se pintan una tras otra
+    for (const s of svgs) {
+      s.style.visibility = 'hidden';   // ni siquiera la punta redonda del trazo hasta su turno
+      s.querySelectorAll('path').forEach(p => { p.style.strokeDasharray = '1 1'; p.style.strokeDashoffset = '1'; });
+      s.querySelector('.dots').style.opacity = '0';
+    }
+    Sound.spray(.5 * svgs.length);
+    for (const s of svgs) {
+      s.style.visibility = '';
+      await Promise.all([...s.querySelectorAll('path')].map(p => p.animate(
+        [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],
+        { duration: 420, easing: 'cubic-bezier(.4, 0, .3, 1)' }).finished.then(() => { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; })));
+      s.querySelector('.dots').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: 'forwards' });
+    }
   }
 
   function render(st, opts = {}) {
@@ -221,14 +378,17 @@
     const k = geo.k;
     const champ = CB.champion(st);
     const cur = CB.currentRound(st);
-    $('#status').textContent = champ
-      ? '✶ CAMPEÓN: ' + (CB.person(st, champ) || {}).name + ' ✶'
+    const mic = '<i class="mic3d" aria-hidden="true"></i>';
+    $('#status').innerHTML = champ
+      ? `${mic} CAMPEÓN: ${esc((CB.person(st, champ) || {}).name || '')} ${mic}`
       : 'EN JUEGO · ' + (cur === k - 1 ? 'LA FINAL' : CB.ROUND_NAMES[st.size >> cur]);
 
     labelsEl.innerHTML = geo.labels.map(l =>
       `<div class="${l.center ? 'center' : ''}" style="left:${l.x}px;top:${l.y || AREA.y - 34}px">${esc(l.text)}</div>`).join('');
     wiresEl.innerHTML = wiresHTML(st, opts);
     slotsEl.innerHTML = Object.keys(geo.slots).map(key => slotHTML(st, geo.slots[key], key, opts)).join('');
+    fitNames();
+    strikeNames();
 
     const gl = geo.glow;
     Object.assign(glow.style, { left: gl.x - gl.d / 2 + 'px', top: gl.y - gl.d / 2 + 'px', width: gl.d + 'px', height: gl.d + 'px' });
@@ -577,6 +737,46 @@
     await wait(500);
   }
 
+  /* ---------- La carta siguiente se da la vuelta y muestra al ganador ----------
+     Gira en dos mitades: el dorso hasta ponerse de canto (90°) y, ya de canto, se cambia por el cromo
+     del ganador, que termina el giro con un pequeño rebote. Luego destello y aparece el nombre. */
+  async function flip(key) {
+    const g = geo.slots[key];
+    const slotEl = slotsEl.querySelector(`[data-key="${key}"]`);
+    const back = slotEl && slotEl.querySelector(':scope > .flip-back');
+    const front = back && back.nextElementSibling;
+    if (!g || !back || !front) return;
+    const P = `perspective(${Math.round(g.card.w * 4.5)}px)`;
+    Sound.whoosh();
+    await back.animate([
+      { transform: `${P} rotateY(0deg) scale(1)` },
+      { transform: `${P} translateY(-4%) rotateY(90deg) scale(1.1)` }
+    ], { duration: 320, easing: 'cubic-bezier(.55, 0, .85, .4)', fill: 'forwards' }).finished;
+    back.remove();
+    front.style.display = '';
+    front.classList.add('shine-now');
+    await front.animate([
+      { transform: `${P} translateY(-4%) rotateY(-90deg) scale(1.1)` },
+      { transform: `${P} rotateY(0deg) scale(1)` }
+    ], { duration: 520, easing: 'cubic-bezier(.2, .9, .3, 1.25)' }).finished;
+    setTimeout(() => front.classList.remove('shine-now'), 1100);
+
+    // nombre (o placa del campeón) tras el giro
+    const label = slotEl.querySelector(':scope > .name, :scope > .plate');
+    if (label) {
+      if (label.dataset.reveal) {
+        label.textContent = label.dataset.reveal;
+        delete label.dataset.reveal;
+        label.style.fontSize = g.font + 'px';
+        fitNames([label]);
+      }
+      await label.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 320, easing: 'ease-out', fill: 'forwards' }).finished;
+      label.style.opacity = '';
+    }
+    await wait(250);
+  }
+
   /* ---------- Campeón ---------- */
   async function celebrate(p) {
     const box = el('champion-fx');
@@ -615,9 +815,12 @@
     delete pre.results[CB.rkey(r, m)];
     render(pre);
     await wait(200);
-    await cutEffect(pre, loseKey, () => render(st, { hide: targetKey, drawWire: r + '-' + winS }));
+    await cutEffect(pre, loseKey, () => {
+      render(st, { faceDown: targetKey, drawWire: r + '-' + winS });
+      sprayStrike(loseKey);
+    });
     await wait(650);
-    await paint(targetKey);
+    await flip(targetKey);
     if (r + 1 === k) {
       const p = CB.person(st, CB.champion(st));
       if (p) { await wait(500); await celebrate(p); }
@@ -654,6 +857,11 @@
   }
 
   /* ---------- Arranque ---------- */
-  try { await document.fonts.load('italic 900 100px Archivo'); await document.fonts.load('800 30px Archivo'); } catch (e) { /* sin fuentes */ }
+  try {
+    await document.fonts.load('italic 900 100px Archivo'); await document.fonts.load('800 30px Archivo');
+    await document.fonts.load("22px 'Sedgwick Ave Display'");
+    await document.fonts.load("700 26px 'Funnel Display'");
+    await document.fonts.load("800 62px Archivo");
+  } catch (e) { /* sin fuentes */ }
   render(await CB.load());
 })();

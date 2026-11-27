@@ -4,6 +4,8 @@ html, body {
   overflow: hidden;
   font-family: var(--font);
   color: var(--cream);
+  /* Cursor: flecha crema con contorno negro y sombra roja de impresión (punta arriba-izquierda) */
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M3 3V24.5L8.6 19.4L12.6 28.4L16.9 26.5L12.9 17.6H20.4Z' transform='translate(2.6 2.6)' fill='%23e6261c'/><path d='M3 3V24.5L8.6 19.4L12.6 28.4L16.9 26.5L12.9 17.6H20.4Z' fill='%23ece4d4' stroke='%230b0a0a' stroke-width='1.5' stroke-linejoin='round'/></svg>") 3 3, auto;
 }
 
 #stage {
@@ -19,17 +21,9 @@ html, body {
   overflow: hidden;
   background:
     radial-gradient(ellipse 80% 70% at 50% 45%, #141211 0%, #0b0a0a 60%, #060505 100%);
+  box-shadow: inset 0 0 90px rgba(0, 0, 0, .55);
 }
 
-/* Borde gastado tipo cartel */
-.frame {
-  position: absolute; inset: 12px;
-  border-radius: 26px;
-  border: 3px solid rgba(236, 228, 212, .62);
-  filter: url(#rough);
-  pointer-events: none;
-  box-shadow: inset 0 0 60px rgba(0, 0, 0, .8);
-}
 .grain-all {
   position: absolute; inset: 0;
   pointer-events: none;
@@ -49,13 +43,14 @@ html, body {
 }
 
 /* ---------- Franja de promotores (se desliza) ---------- */
+/* De lado a lado de la pantalla, abajo del todo */
 .ticker {
-  position: absolute; left: 0; right: 0; top: 30px;
-  height: 56px;
+  position: absolute; left: 0; right: 0; bottom: 26px;
+  height: 76px;
   background: var(--red);
   overflow: hidden;
   display: flex; align-items: center;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .45);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .4), 0 -8px 24px rgba(0, 0, 0, .45);
 }
 .ticker::after {
   /* textura de impresión sobre la franja */
@@ -73,18 +68,39 @@ html, body {
 .ticker .group { display: flex; flex: none; align-items: center; }
 .ticker .ti {
   color: var(--ink);
-  font-size: 32px; font-weight: 800; font-stretch: 100%;
-  text-transform: uppercase; letter-spacing: -.005em;
+  /* letra estrecha y grande: más alta sin ocupar más ancho, y más juntas */
+  font-size: 62px; font-weight: 800; font-stretch: 72%;
+  text-transform: uppercase; letter-spacing: -.03em; word-spacing: .1em;
   white-space: nowrap; line-height: 1;
-  padding: 0 34px;
+  padding: 0 42px;
 }
-.ticker .ts { color: var(--ink); font-size: 30px; line-height: 1; }
+.ticker .ts { flex: none; width: 36px; height: 36px; color: var(--ink); }
 @keyframes tick { to { transform: translateX(-50%); } }
+
+/* ---------- Firma (arriba a la derecha) ---------- */
+/* Tipografía de giga109: Funnel Display (--font-firma en common.css) */
+.firma {
+  position: absolute; right: 70px; top: 8px;
+  z-index: 1;
+  font-family: var(--font-firma);
+  font-size: 26px; line-height: 1; font-weight: 400;
+  letter-spacing: -.01em;
+  color: #fff;
+  white-space: nowrap;
+}
+/* Logo de giga109 (SVG negro) pasado a blanco. La base de "giga" está al 78% del alto
+   del dibujo, así que se baja un 22% para que "by" y "giga" compartan línea base. */
+.firma img {
+  height: 1.05em; width: auto;
+  vertical-align: calc(-.222 * 1.05em);
+  margin-left: .12em;
+  filter: brightness(0) invert(1);
+}
 
 /* ---------- Cabecera ---------- */
 header { position: absolute; left: 0; right: 0; top: 0; }
 h1 {
-  position: absolute; left: 0; right: 0; top: 94px;
+  position: absolute; left: 0; right: 0; top: 20px;
   margin: 0;
   height: 150px;
   display: flex; align-items: center; justify-content: center;
@@ -102,16 +118,21 @@ h1 span {
   padding-right: .06em;
 }
 .lines {
-  position: absolute; left: 70px; right: 70px; top: 256px;
+  position: absolute; left: 70px; right: 70px; top: 180px;
   display: flex; justify-content: space-between; align-items: flex-start;
 }
-.lines .side { width: 600px; display: flex; flex-direction: column; gap: 12px; }
+/* las rayas ocupan todo el hueco hasta el texto del centro */
+.lines .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .lines .side i { display: block; height: 3px; background: var(--cream); opacity: .9; }
+/* la raya llega hasta el borde de la pantalla (el texto de debajo sigue en el margen) */
+.lines .l i { margin-left: -70px; }
+.lines .r i { margin-right: -70px; }
 .lines .side span { font-size: 26px; font-weight: 500; text-transform: uppercase; line-height: 1; }
 .lines .r { align-items: flex-end; text-align: right; }
 .lines .r i { align-self: stretch; }
 .status {
   margin-top: -10px;
+  padding: 0 26px;
   font-size: 22px; font-weight: 800; font-style: italic; font-stretch: 112%;
   letter-spacing: .08em;
   color: var(--red);
@@ -120,12 +141,13 @@ h1 span {
   white-space: nowrap;
 }
 
-/* ---------- Pie ---------- */
+/* ---------- Pie (encima de la cinta) ---------- */
 footer {
-  position: absolute; left: 70px; right: 70px; bottom: 32px;
+  position: absolute; left: 70px; right: 70px; bottom: 118px;
   display: flex; justify-content: space-between; align-items: flex-end;
   font-size: 32px; font-weight: 500; text-transform: uppercase;
 }
+.ticker.empty ~ footer { bottom: 32px; }   /* sin cinta, el pie vuelve abajo */
 footer #bc {
   position: absolute; left: 50%; bottom: 0;
   transform: translateX(-50%);
@@ -156,15 +178,32 @@ footer #bc {
 .slot.hidden { visibility: hidden; }
 .slot.full { display: flex; flex-direction: column; align-items: center; }
 .slot.full > .cromo, .slot.full > .torn { flex: none; }
+/* Nombre bajo la foto: letra de grafitero */
 .slot .name {
-  font-weight: 700; font-stretch: 88%;
+  font-family: var(--font-tag);
+  font-weight: 400; font-style: normal;
+  font-size: 1.08em;
+  letter-spacing: .03em;
   text-transform: uppercase;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   max-width: 100%;
-  line-height: 1;
+  line-height: 1.15;
+}
+/* Nombre largo partido en dos líneas (lo decide fitNames en pantalla.js) */
+.slot .name.two, .slot .plate.two {
+  white-space: normal;
+  text-wrap: balance;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  line-height: 1.1;
 }
 .slot.full .name { margin-top: 9px; text-align: center; position: relative; z-index: 1; }
-.slot.out .name { color: rgba(236, 228, 212, .4); text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+/* Eliminado: nombre apagado y tachón de grafiti encima (lo dibuja strikeNames en pantalla.js) */
+.slot.out .name { color: rgba(236, 228, 212, .4); position: relative; }
+.name .strike { position: absolute; overflow: visible; pointer-events: none; }
+.name .strike path { fill: none; stroke: var(--red); stroke-linecap: round; stroke-linejoin: round; }
+.name .strike .mist { opacity: .3; filter: url(#strike-mist); }
+.name .strike .ink { filter: url(#strike-rough); }
+.name .strike .dots { fill: var(--red); }
 .slot.win > .cromo { box-shadow: 0 0 0 3px var(--red), 0 10px 26px rgba(230, 38, 28, .35); }
 .slot.win .name { color: var(--cream); }
 
@@ -185,12 +224,66 @@ footer #bc {
 .slot.compact.tbd { background: none; box-shadow: inset 0 0 0 1px rgba(236, 228, 212, .1); }
 
 .slot.pop > .cromo { animation: pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+
+/* ---------- Cromos con volumen (misma luz que los iconos: arriba-izquierda) ----------
+   Canto de cartón (grosor), bisel, brillo fijo y un destello holográfico que cruza de vez en cuando. */
+.slot > .cromo { isolation: isolate; box-shadow: 0 0 0 2px rgba(236, 228, 212, .85), 3px 4px 0 1px #8f8678, 0 12px 26px rgba(0, 0, 0, .6); }
+.slot.win > .cromo { box-shadow: 0 0 0 3px var(--red), 3px 4px 0 2px #8f1a12, 0 12px 28px rgba(230, 38, 28, .35); }
+.slot.compact > .cromo { box-shadow: 0 0 0 1.5px rgba(236, 228, 212, .7), 2px 2.5px 0 1px #8f8678; }
+.slot.compact.win > .cromo { box-shadow: 0 0 0 1.5px var(--red), 2px 2.5px 0 1px #8f1a12; }
+.slot.champ > .cromo { box-shadow: 0 0 0 4px var(--cream), 5px 6px 0 2px #8f8678, 0 18px 50px rgba(0, 0, 0, .7); }
+.slot.champ > .cromo.empty { box-shadow: inset 0 0 0 3px rgba(236, 228, 212, .35); }
+/* Cartas boca abajo (aún sin barbero): dorso grafiti, mate (sin brillo ni destello).
+   Pared negra con textura y un micro pintado a espray: contorno crema, sombra de bloque, nube de espray,
+   salpicaduras, chorretones y luces pintadas. Es un SVG que se estira a cualquier tamaño de carta. */
+.slot:not(.champ) > .cromo.empty {
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400' preserveAspectRatio='none'><defs><filter id='wall' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='3'/><feColorMatrix values='0 0 0 0 .93  0 0 0 0 .89  0 0 0 0 .83  0 0 0 .09 0'/></filter><filter id='spray' x='-20%' y='-20%' width='140%' height='140%'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' seed='9' result='n'/><feDisplacementMap in='SourceGraphic' in2='n' scale='5' xChannelSelector='R' yChannelSelector='G' result='d'/><feGaussianBlur in='d' stdDeviation='.7'/></filter><filter id='mist' x='-40%' y='-40%' width='180%' height='180%'><feGaussianBlur stdDeviation='16'/></filter><clipPath id='hc'><circle cx='150' cy='126' r='48'/></clipPath><radialGradient id='vig' cx='.5' cy='.48' r='.75'><stop offset='.55' stop-color='black' stop-opacity='0'/><stop offset='1' stop-color='black' stop-opacity='.7'/></radialGradient></defs><rect width='300' height='400' fill='%23131110'/><rect width='300' height='400' filter='url(%23wall)'/><g fill='%23e6261c' opacity='.85'><circle cx='121.2' cy='280.4' r='1.8'/><circle cx='75.6' cy='333.2' r='1.9'/><circle cx='92.4' cy='57.9' r='1.2'/><circle cx='49.6' cy='300.5' r='0.7'/><circle cx='99.9' cy='79.9' r='3'/><circle cx='214.8' cy='278.1' r='2.6'/><circle cx='70.8' cy='83.7' r='3.3'/><circle cx='79.8' cy='265.4' r='1.5'/><circle cx='187.9' cy='272.7' r='1'/><circle cx='241' cy='139.1' r='2.6'/><circle cx='216.1' cy='225.5' r='1.5'/><circle cx='73.1' cy='233.5' r='0.8'/><circle cx='82' cy='269.1' r='2.6'/><circle cx='66' cy='181.6' r='1'/><circle cx='77.5' cy='276.4' r='1.2'/><circle cx='80.7' cy='127.5' r='1.9'/><circle cx='217.5' cy='80.8' r='1.6'/><circle cx='14.1' cy='185.3' r='1.8'/><circle cx='119.3' cy='96.6' r='1.3'/><circle cx='95.5' cy='287.1' r='2.8'/><circle cx='250.6' cy='302.3' r='0.7'/><circle cx='180' cy='259.8' r='1.3'/><circle cx='90.7' cy='124.6' r='1.5'/><circle cx='243.8' cy='337.6' r='3.1'/><circle cx='258.6' cy='63.8' r='1.3'/><circle cx='219.5' cy='196.3' r='0.6'/><circle cx='81.8' cy='126.4' r='1.8'/><circle cx='109.8' cy='101.7' r='1.3'/><circle cx='30.6' cy='324.2' r='0.8'/><circle cx='35.5' cy='43' r='0.7'/><circle cx='203.6' cy='377.9' r='1.8'/><circle cx='132.1' cy='283.8' r='1'/><circle cx='269.8' cy='243.6' r='2.2'/><circle cx='71.2' cy='190.9' r='0.9'/><circle cx='225.7' cy='301.5' r='0.7'/><circle cx='251.9' cy='67.8' r='3.6'/><circle cx='148.8' cy='76.2' r='1.2'/><circle cx='208.2' cy='114.6' r='0.9'/><circle cx='223.1' cy='103.5' r='1.3'/><circle cx='131.8' cy='85.7' r='1.6'/><circle cx='166.8' cy='287.1' r='3.7'/><circle cx='37.4' cy='53.7' r='1.2'/><circle cx='95.5' cy='120.4' r='1.5'/><circle cx='64.9' cy='200.3' r='0.8'/><circle cx='85' cy='81.3' r='1.5'/><circle cx='144' cy='82.4' r='0.7'/><circle cx='107.5' cy='314.2' r='1.1'/><circle cx='120' cy='282.2' r='1.5'/><circle cx='262.5' cy='265.9' r='3'/><circle cx='245.5' cy='109' r='0.7'/><circle cx='148.6' cy='51.6' r='2.7'/><circle cx='210.7' cy='210.3' r='0.6'/><circle cx='199' cy='232.1' r='2.4'/><circle cx='165.9' cy='272.1' r='1'/><circle cx='144.2' cy='308.7' r='1.9'/><circle cx='76.5' cy='42' r='1.1'/><circle cx='212.6' cy='225.6' r='3.1'/><circle cx='232.5' cy='349.1' r='0.8'/><circle cx='168.5' cy='324.7' r='0.6'/><circle cx='122.9' cy='334.3' r='1.5'/><circle cx='210' cy='186.7' r='1'/><circle cx='208.4' cy='192.2' r='0.7'/><circle cx='155.9' cy='383.3' r='2.5'/><circle cx='277.7' cy='149.9' r='1.8'/><circle cx='86.2' cy='282.1' r='1.4'/><circle cx='21.1' cy='125.1' r='1.9'/></g><g transform='translate(150 196) scale(.82) translate(-150 -196)'><g fill='%23e6261c' opacity='.3' filter='url(%23mist)' transform='rotate(-20 150 200)'><circle cx='150' cy='126' r='50'/></g><g filter='url(%23spray)'><g transform='rotate(-20 150 200)'><path d='M150 330C150 356 128 360 126 380S150 404 140 430S120 470 130 500' stroke='%23ece4d4' stroke-width='13' fill='none' stroke-linecap='round'/><path d='M150 330C150 356 128 360 126 380S150 404 140 430S120 470 130 500' stroke='%230b0a0a' stroke-width='6' fill='none' stroke-linecap='round'/><g fill='%235e0e09' stroke='%235e0e09' stroke-width='7' transform='translate(10 9)'><circle cx='150' cy='126' r='50'/><rect x='113' y='164' width='74' height='26' rx='7'/><path d='M124 190H176L171 318Q170 330 158 330H142Q130 330 129 318Z'/></g><g stroke='%23ece4d4' stroke-width='7' paint-order='stroke'><path d='M124 190H176L171 318Q170 330 158 330H142Q130 330 129 318Z' fill='%23300806'/><circle cx='150' cy='126' r='50' fill='%23e6261c'/><rect x='113' y='164' width='74' height='26' rx='7' fill='%23cfc6b4'/></g><path clip-path='url(%23hc)' d='M-40 56L100 196M100 56L-40 196M-27 56L113 196M113 56L-27 196M-14 56L126 196M126 56L-14 196M-1 56L139 196M139 56L-1 196M12 56L152 196M152 56L12 196M25 56L165 196M165 56L25 196M38 56L178 196M178 56L38 196M51 56L191 196M191 56L51 196M64 56L204 196M204 56L64 196M77 56L217 196M217 56L77 196M90 56L230 196M230 56L90 196M103 56L243 196M243 56L103 196M116 56L256 196M256 56L116 196M129 56L269 196M269 56L129 196M142 56L282 196M282 56L142 196M155 56L295 196M295 56L155 196M168 56L308 196M308 56L168 196M181 56L321 196M321 56L181 196M194 56L334 196M334 56L194 196' stroke='%238c140e' stroke-width='3.4' fill='none'/><path d='M118 171H182M118 183H182' stroke='%238a8172' stroke-width='2.5'/><path d='M112 104Q120 82 142 76' stroke='%23ece4d4' stroke-width='7' stroke-linecap='round' fill='none'/><circle cx='106' cy='120' r='4' fill='%23ece4d4'/><path d='M137 202L139 314' stroke='%23e6261c' stroke-width='5' stroke-linecap='round'/><path d='M163 206L160 300' stroke='%23e6261c' stroke-width='2' stroke-linecap='round' opacity='.5'/></g><g fill='%23e6261c'><rect x='76.5' y='136' width='5' height='46' rx='2.5'/><circle cx='79' cy='182' r='3.4'/><rect x='85' y='154' width='6' height='32' rx='3'/><circle cx='88' cy='186' r='4.1'/><rect x='98' y='166' width='4' height='20' rx='2'/><circle cx='100' cy='186' r='2.7'/></g></g></g><rect width='300' height='400' fill='url(%23vig)'/></svg>") center / 100% 100% no-repeat, #131110;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, .12),
+    inset -1px -1px 0 rgba(0, 0, 0, .6),
+    0 0 0 2px rgba(236, 228, 212, .3),
+    3px 4px 0 1px #4f4943,
+    0 12px 26px rgba(0, 0, 0, .5);
+}
+.slot:not(.champ) > .cromo.empty::after { display: none; }   /* el micro ya va pintado en el dorso */
+.slot > .cromo:not(.empty)::after {
+  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, 0) 36%),
+    linear-gradient(315deg, rgba(0, 0, 0, .38) 0%, rgba(0, 0, 0, 0) 42%);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, .5),
+    inset -2px -2px 0 rgba(0, 0, 0, .55);
+}
+/* destello holográfico: solo en las cartas ya destapadas, una vez cada 14 s (desfasado por carta) */
+.slot > .cromo:not(.empty)::before {
+  content: ''; position: absolute; top: -25%; bottom: -25%; left: -70%; width: 60%; z-index: 2; pointer-events: none;
+  background: linear-gradient(100deg,
+    rgba(255, 255, 255, 0) 15%, rgba(255, 255, 255, .55) 46%,
+    rgba(170, 225, 255, .3) 54%, rgba(255, 150, 215, .2) 61%, rgba(255, 255, 255, 0) 82%);
+  mix-blend-mode: screen;
+  transform: skewX(-14deg);
+  animation: glint 14s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes glint {
+  0%, 87% { transform: translateX(0) skewX(-14deg); }
+  100%    { transform: translateX(400%) skewX(-14deg); }
+}
+/* al darse la vuelta (flip), el destello pasa en el momento en vez de esperar su turno */
+.slot > .cromo.shine-now::before { animation: glint-now 1s cubic-bezier(.3, 0, .2, 1) forwards; }
+@keyframes glint-now {
+  from { transform: translateX(0) skewX(-14deg); }
+  to   { transform: translateX(400%) skewX(-14deg); }
+}
+@media (prefers-reduced-motion: reduce) { .slot > .cromo:not(.empty)::before { display: none; } }
 @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* Campeón */
 .slot.champ .cromo { box-shadow: 0 0 0 4px var(--cream), 0 18px 50px rgba(0, 0, 0, .7); }
 .slot.champ .cromo.empty { box-shadow: inset 0 0 0 3px rgba(236, 228, 212, .35); background: rgba(0, 0, 0, .35); }
-.slot.champ .cromo.empty::after { content: '?'; font-weight: 900; font-style: italic; font-stretch: 125%; color: rgba(236, 228, 212, .55); font-size: 3em; }
+.slot.champ .cromo.empty::after { background: none; -webkit-mask: none; mask: none; width: auto; height: auto; opacity: 1; content: '?'; font-weight: 900; font-style: italic; font-stretch: 125%; color: rgba(236, 228, 212, .55); font-size: 3em; }
 .slot .plate {
   margin-top: 12px;
   background: var(--ink);
@@ -274,8 +367,9 @@ svg.tag path { fill: none; stroke: var(--red); stroke-linecap: round; stroke-lin
 .champion-fx .nm span {
   display: inline-block;
   background: var(--ink); color: var(--cream);
-  font-size: 80px; font-weight: 900; font-style: italic; font-stretch: 118%;
-  padding: 10px 30px 6px; line-height: 1; letter-spacing: -.02em;
+  font-family: var(--font-tag);
+  font-size: 84px; font-weight: 400; font-style: normal;
+  padding: 10px 34px 4px; line-height: 1.1; letter-spacing: .02em;
   text-transform: uppercase;
 }
 
