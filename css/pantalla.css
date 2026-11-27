@@ -608,13 +608,12 @@ svg.tag path { fill: none; stroke: var(--red); stroke-linecap: round; stroke-lin
   letter-spacing: -.025em; text-indent: -.025em; word-spacing: .12em; text-transform: uppercase; white-space: nowrap;
   color: rgba(236, 228, 212, .86);
 }
-/* firmas sueltas por la pared: el título del evento y el texto de "abajo derecha" del editor */
+/* firma suelta por la pared: el título del evento, arriba a la izquierda */
 #show.vs .garabato {
   position: absolute;
   font: 400 44px/1 var(--font-tag); text-transform: uppercase; white-space: nowrap;
 }
 #show.vs .garabato.g1 { left: 64px; top: 44px; max-width: 440px; overflow: hidden; color: var(--red); transform: rotate(-8deg); transform-origin: left center; }
-#show.vs .garabato.g2 { left: 0; right: 0; top: 902px; text-align: center; font-size: 40px; color: rgba(236, 228, 212, .75); transform: rotate(-5deg); }
 
 /* los cromos, pegados en la pared con cinta */
 #show.vs .pegado {

@@ -980,7 +980,6 @@
         <div class="spray" style="transform:scale(${VS_SCALE})"><span class="mist">VS</span><div class="tinta"><span class="ink">VS</span>${chorros}</div>${motas}</div>
         <div class="firmaTag a"><span>${esc(sc.a.name)}</span></div>
         <div class="firmaTag b"><span>${esc(sc.b.name)}</span></div>
-        <div class="garabato g2">${esc(st.info.br)}</div>
         <div class="firma">effects by <img src="giga109.svg" alt="giga109"></div>
       </div>`;
     // los nombres largos encogen hasta caber en su hueco
