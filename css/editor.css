@@ -69,7 +69,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 /* Tres columnas. Las dos primeras son el mando EN DIRECTO y se llevan casi todo el ancho:
      1) lo que se ve ahora: vista previa, mando de la batalla en pantalla y shows
      2) los cruces (la ancha)
-   La tercera, estrecha, es la PREPARACIÓN: participantes y ajustes del torneo.
+   La tercera, estrecha, lleva arriba la botonera de efectos (fija, siempre a mano) y debajo la
+   PREPARACIÓN: participantes y ajustes del torneo, que es lo único que se desplaza en esa columna.
    Cada columna ocupa el alto de la ventana y se desplaza por dentro; la página no se mueve. */
 main {
   flex: 1;
@@ -79,10 +80,11 @@ main {
   padding: 16px 20px 28px;
   align-items: start;
 }
-#directo, #centro, #prep { position: sticky; top: 76px; height: calc(100vh - 92px); min-width: 0; }
-/* columna central: la botonera de efectos arriba (fija) y los cruces debajo, que son los que se desplazan */
+#directo, #centro, #derecha { position: sticky; top: 76px; height: calc(100vh - 92px); min-width: 0; }
 #centro { display: flex; flex-direction: column; gap: 12px; }
-#efectos { flex: none; padding: 10px 14px 12px; }
+/* columna derecha: la botonera de efectos arriba, fija, y la preparación debajo, que se desplaza */
+#derecha { display: flex; flex-direction: column; gap: 16px; }
+#efectos { flex: none; padding: 12px 14px 14px; }
 #cruces { flex: 1; min-height: 0; }
 #directo { display: flex; flex-direction: column; gap: 12px; }
 #directo .preview { flex: none; margin-bottom: 0; }
@@ -106,14 +108,22 @@ main {
 #escenas .scene small { font-size: 7.5px; font-stretch: 75%; letter-spacing: .02em; white-space: nowrap; }
 #escenas .help { margin: 8px 0 0; }
 #cruces { overflow: auto; }
-#prep { display: flex; flex-direction: column; gap: 16px; overflow: auto; }
+#prep { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; overflow: auto; }
 #prep > .panel { flex: none; }
 /* la preparación va en segundo plano: títulos más discretos */
 #prep h2 { font-size: 17px; color: var(--cream); }
-/* pantallas medianas: la preparación pasa debajo, a todo el ancho, y se llega a ella bajando la página */
+/* portátiles (p. ej. Full HD con el zoom de Windows al 150 %, que da 1280 px): las tres columnas,
+   algo más estrechas, para que la botonera de efectos siga fija y a la vista */
 @media (max-width: 1300px) {
+  main { grid-template-columns: 360px minmax(0, 1fr) 330px; gap: 12px; }
+}
+/* pantallas medianas: la tercera columna (efectos y preparación) pasa debajo, a todo el ancho,
+   y se llega a ella bajando la página */
+@media (max-width: 1100px) {
   main { grid-template-columns: 400px minmax(0, 1fr); }
-  #prep { grid-column: 1 / -1; position: static; height: auto; overflow: visible; }
+  #derecha { grid-column: 1 / -1; position: static; height: auto; }
+  #prep { overflow: visible; }
+  .pads { max-width: 520px; }
 }
 /* pantallas estrechas: todo en una columna que se desplaza con la página */
 @media (max-width: 820px) {
@@ -267,37 +277,66 @@ input[type=range] { width: 100%; accent-color: var(--red); }
 .scene.on small { color: rgba(11, 10, 10, .8); }
 .scene.on .th { box-shadow: 0 0 0 2px var(--ink); }
 
-/* ---------- Botonera de efectos de sonido (teclas 1–9 y 0) ---------- */
-.pads-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-.pads-head h2 { margin: 0; font-size: 18px; }
-.pads-hint { flex: 1; min-width: 0; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* ---------- Botonera de efectos de sonido (teclas 1–9 y 0) ----------
+   Colocada como un teclado numérico: 7-8-9 arriba, 4-5-6, 1-2-3 y el 0 alargado abajo, para que cada
+   botón esté donde está su tecla. */
+.pads-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.pads-head h2 { flex: none; margin: 0; font-size: 18px; }
+.pads-hint { flex: 1; min-width: 0; color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pads-hint b { color: var(--cream); }
-.pads { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.pads {
+  display: grid; gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: "k7 k8 k9" "k4 k5 k6" "k1 k2 k3" "k0 k0 k0";
+}
+.pad[data-pad="7"] { grid-area: k7; } .pad[data-pad="8"] { grid-area: k8; } .pad[data-pad="9"] { grid-area: k9; }
+.pad[data-pad="4"] { grid-area: k4; } .pad[data-pad="5"] { grid-area: k5; } .pad[data-pad="6"] { grid-area: k6; }
+.pad[data-pad="1"] { grid-area: k1; } .pad[data-pad="2"] { grid-area: k2; } .pad[data-pad="3"] { grid-area: k3; }
+.pad[data-pad="0"] { grid-area: k0; }
+/* cada botón es una tecla: número grande, icono y nombre en una fila */
 .pad {
-  position: relative;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  min-height: 58px; padding: 6px 2px 5px;
+  position: relative; min-width: 0;
+  display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 5px;
+  min-height: 38px; padding: 0 6px 0 7px;
   background: var(--panel-2);
   border: 1.5px solid var(--edge-2); border-radius: 8px;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .35);
   cursor: pointer;
   transition: background .12s, border-color .12s, transform .08s;
 }
 .pad:hover { background: #26231f; border-color: rgba(236, 228, 212, .45); }
 .pad:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
 .pad kbd {
-  position: absolute; left: 5px; top: 4px;
-  font: 900 11px/1 var(--font); font-style: italic; color: var(--red);
+  flex: none; width: 12px; text-align: center;
+  font: 900 16px/1 var(--font); font-style: italic; color: var(--red);
 }
-.pad span { font-size: 20px; line-height: 1; }
-.pad b { font-size: 10px; font-weight: 800; font-stretch: 75%; text-transform: uppercase; letter-spacing: .02em; line-height: 1; white-space: nowrap; }
+/* dibujo del botón: trazo crema con detalles en rojo; al encenderse el botón, todo pasa a negro */
+.pad .ico {
+  flex: none; width: 19px; height: 19px;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.pad .ico .ac { stroke: var(--red); }
+.pad .ico .acf { fill: var(--red); stroke: none; }
+.pad.hit .ico .ac { stroke: var(--ink); }
+.pad.hit .ico .acf { fill: var(--ink); }
+.pad b {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  font-size: 10.5px; font-weight: 800; font-stretch: 62%; text-transform: uppercase; letter-spacing: 0; line-height: 1; white-space: nowrap;
+}
 /* la tecla 0 no es un efecto: corta todos los sonidos */
-.pad.stop { border-color: rgba(230, 38, 28, .55); }
+.pad.stop { justify-content: center; border-color: rgba(230, 38, 28, .55); }
 .pad.stop b { color: var(--red); }
 .pad.stop.hit b { color: var(--ink); }
 /* destello al lanzarlo (con tecla o con clic) */
 .pad.hit { background: var(--red); border-color: var(--red); color: var(--ink); transform: translateY(1px); }
 .pad.hit kbd { color: var(--ink); }
-@media (max-width: 820px) { .pads { grid-template-columns: repeat(5, minmax(0, 1fr)); } .pads-hint { display: none; } }
+/* columna derecha más estrecha (portátiles a 1280 px): teclas más apretadas para que quepa el nombre */
+@media (max-width: 1300px) and (min-width: 1101px) {
+  .pad { gap: 3px; padding: 0 4px 0 6px; }
+  .pad .ico { width: 17px; height: 17px; }
+  .pad b { font-size: 10px; }
+}
+@media (max-width: 820px) { .pads-hint { display: none; } }
 
 /* ---------- En pantalla: mando de la batalla presentada ---------- */
 .now-idle { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }

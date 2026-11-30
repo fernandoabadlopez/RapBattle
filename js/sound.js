@@ -255,7 +255,7 @@ const Sound = (() => {
     shots() { [0, .15, .31].forEach(at => sample('disparo', { gain: .9, rate: rnd(.96, 1.05), at })); },
     // corredera de la pistola
     cock() { sample('cargar', { gain: .95 }); },
-    // el "¡ohhh!" del público ante un buen golpe
+    // el "¡uuuuh!" del público cuando un MC suelta una punchline (tecla 6)
     ooh() { sample('ohh', { gain: .9 }); },
     boo() { sample('abucheo', { gain: .8 }); },
     // rebobinado de vinilo ("pull up")
@@ -269,18 +269,19 @@ const Sound = (() => {
      Efectos para lanzar a mano durante las batallas. Cada uno va en una tecla de número (fila de
      arriba o teclado numérico); el editor pinta un botón por cada uno. La tecla 0 no es un efecto:
      corta todo lo que esté sonando (stop: true). Para cambiar un efecto de tecla o de nombre, basta
-     con tocar esta lista. (El "¡ohhh!" del público sigue disponible como fn: 'ooh', sin tecla.) */
+     con tocar esta lista. (La ovación del público, fn: 'crowd', ya no tiene tecla: suena sola al coronar al campeón.)
+     `icon` es el nombre del dibujo del botón; los dibujos están en js/editor.js (PAD_ICONS). */
   const PADS = [
-    { key: '1', label: 'Bocina',   icon: '📣', fn: 'horn' },
-    { key: '2', label: 'Disparos', icon: '🔫', fn: 'shots' },
-    { key: '3', label: 'Cargar',   icon: '🔩', fn: 'cock' },
-    { key: '4', label: 'Campana',  icon: '🔔', fn: 'bell' },
-    { key: '5', label: 'Abucheo',  icon: '👎', fn: 'boo' },
-    { key: '6', label: 'Ovación',  icon: '🙌', fn: 'crowd' },
-    { key: '7', label: 'Rewind',   icon: '⏪', fn: 'rewind' },
-    { key: '8', label: 'Sirena',   icon: '🚨', fn: 'siren' },
-    { key: '9', label: 'Bombazo',  icon: '💥', fn: 'boom' },
-    { key: '0', label: 'Parar',    icon: '⏹️', stop: true }
+    { key: '1', label: 'Bocina',   icon: 'horn',   fn: 'horn' },
+    { key: '2', label: 'Disparos', icon: 'shots',  fn: 'shots' },
+    { key: '3', label: 'Cargar',   icon: 'cock',   fn: 'cock' },
+    { key: '4', label: 'Campana',  icon: 'bell',   fn: 'bell' },
+    { key: '5', label: 'Abucheo',  icon: 'boo',    fn: 'boo' },
+    { key: '6', label: '¡Uuuh!',   icon: 'ooh',    fn: 'ooh' },
+    { key: '7', label: 'Rewind',   icon: 'rewind', fn: 'rewind' },
+    { key: '8', label: 'Sirena',   icon: 'siren',  fn: 'siren' },
+    { key: '9', label: 'Bombazo',  icon: 'boom',   fn: 'boom' },
+    { key: '0', label: 'Parar',    icon: 'stop',   stop: true }
   ];
   // corta en seco (con un fundido cortísimo) todo lo que esté sonando en esta página…
   function stopAll() {

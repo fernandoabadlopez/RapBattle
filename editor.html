@@ -41,16 +41,8 @@
       </section>
     </div>
 
-    <!-- EN DIRECTO · columna 2 (la ancha): arriba la botonera de efectos de sonido, debajo los cruces -->
+    <!-- EN DIRECTO · columna 2 (la ancha): los cruces -->
     <div id="centro">
-    <!-- Efectos de ambiente para lanzar a mano: uno por tecla de número (lista en js/sound.js → PADS) -->
-    <section class="panel" id="efectos">
-      <div class="pads-head">
-        <h2>Efectos</h2>
-        <span class="pads-hint">Teclas <b>1</b>–<b>9</b> (fila de arriba o teclado numérico) · <b>0</b> corta todos los sonidos</span>
-      </div>
-      <div class="pads" id="pads"></div>
-    </section>
     <section class="panel" id="cruces">
       <h2>Cruces</h2>
       <p class="help">Antes de empezar una batalla, <b>Presentar batalla</b> saca en la pantalla a los dos raperos cara a cara. Durante la batalla, <b>🎤 Rapea</b> marca quién tiene el turno (también con las flechas <b>←</b> <b>→</b>; <b>↓</b> lo quita). Al terminar, pulsa <b>GANA</b> en el ganador: la pantalla vuelve al cuadro, el cromo del rival se corta y queda roto, y el ganador pasa a la siguiente ronda.</p>
@@ -58,7 +50,19 @@
     </section>
     </div>
 
-    <!-- PREPARACIÓN · columna 3 (estrecha): lo que se deja listo antes de empezar -->
+    <!-- Columna 3 (estrecha): arriba, fija, la botonera de efectos; debajo, la preparación, que se desplaza -->
+    <div id="derecha">
+    <!-- Efectos de ambiente para lanzar a mano: uno por tecla de número (lista en js/sound.js → PADS),
+         colocados como un teclado numérico (la colocación está en css/editor.css) -->
+    <section class="panel" id="efectos">
+      <div class="pads-head">
+        <h2>Efectos</h2>
+        <span class="pads-hint">Teclado numérico · <b>0</b> corta todo</span>
+      </div>
+      <div class="pads" id="pads"></div>
+    </section>
+
+    <!-- PREPARACIÓN: lo que se deja listo antes de empezar -->
     <div id="prep">
       <section class="panel" id="participantes">
         <div class="panel-head">
@@ -106,6 +110,7 @@
         <label class="check"><input type="checkbox" id="showNames"> Mostrar nombres bajo los cromos</label>
         <label class="check"><input type="checkbox" id="sound"> Sonidos de los efectos (corte y espray)</label>
       </section>
+    </div>
     </div>
   </main>
 

@@ -476,8 +476,32 @@
      Diez efectos de ambiente (bocina, disparos, público…) para lanzar durante las batallas, con un
      clic o con su tecla de número (fila de arriba o teclado numérico). La lista está en js/sound.js
      (PADS). Suenan desde esta página, por los mismos altavoces que la pantalla. */
+  /* Dibujos de los botones: trazo fino de 24×24 en el color del texto; lo que lleva la clase "ac"
+     va en rojo (y en negro cuando el botón se enciende). El nombre de cada uno es el campo icon de Sound.PADS. */
+  const PAD_ICONS = {
+    // bocina de aire: bote + trompeta, con ondas de sonido
+    horn: '<rect x="2.5" y="12" width="6" height="9" rx="1.6"/><path d="M5.5 12V9.5h3"/><path d="M8.5 9.5 17 5v10l-8.5-4.2"/><path class="ac" d="M19.5 7.5c.9.8.9 4.2 0 5M21.5 5.5c1.9 1.9 1.9 7.1 0 9"/>',
+    // pistola de perfil con fogonazo
+    shots: '<path d="M2.5 7.5h14.5v4H11l-1 2.2H7.8l-1.3 5.8H3.3l1.6-7.9H2.5z"/><path d="M9.6 11.5v1.6"/><path class="ac" d="M19.5 9.5h3M19 6.5l2.4-1.6M19 12.5l2.4 1.6"/>',
+    // tres balas
+    cock: '<path d="M4 20v-7.5c0-2.2 1-4.3 2-5.2 1 .9 2 3 2 5.2V20z"/><path d="M10 20v-9.5c0-2.4 1-4.6 2-5.5 1 .9 2 3.1 2 5.5V20z"/><path d="M16 20v-7.5c0-2.2 1-4.3 2-5.2 1 .9 2 3 2 5.2V20z"/><path class="ac" d="M3.5 17h5M9.5 17h5M15.5 17h5"/>',
+    // campana con su badajo, sonando
+    bell: '<path d="M12 3.5V5"/><path d="M6.5 16.5v-5a5.5 5.5 0 0 1 11 0v5l1.8 2H4.7z"/><path d="M10 21a2 2 0 0 0 4 0"/><path class="ac" d="M2.8 9.5c.3-2 1.2-3.6 2.6-4.8M21.2 9.5c-.3-2-1.2-3.6-2.6-4.8"/>',
+    // pulgar hacia abajo
+    boo: '<path d="M16.5 3.5v10"/><path d="M16.5 13.5h3a1.5 1.5 0 0 0 1.5-1.5V5a1.5 1.5 0 0 0-1.5-1.5h-3"/><path d="M16.5 3.5H7.3a2 2 0 0 0-1.95 1.55l-1.6 7A2 2 0 0 0 5.7 14.5H10l-.8 3.6A2.3 2.3 0 0 0 11.5 21l5-7.5"/>',
+    // bocadillo con la boca abierta del «¡uuuh!»
+    ooh: '<path d="M12 3.5c5 0 9 3.1 9 7s-4 7-9 7c-1 0-2-.1-2.9-.4L4.5 19.5l1.2-3.7C4 14.5 3 12.6 3 10.5c0-3.9 4-7 9-7z"/><ellipse class="ac" cx="12" cy="10.5" rx="2.4" ry="3.2"/>',
+    // rebobinar
+    rewind: '<path d="M11.5 6.5v11L3.5 12z"/><path d="M20.5 6.5v11l-8-5.5z"/><path class="ac" d="M2 20.5h20"/>',
+    // sirena de policía con destellos
+    siren: '<path d="M7 18v-5.5a5 5 0 0 1 10 0V18"/><rect x="4.5" y="18" width="15" height="3" rx="1"/><path d="M10 13.5a2 2 0 0 1 2-2"/><path class="ac" d="M12 2.5v2.5M4.3 5.3l1.8 1.8M19.7 5.3l-1.8 1.8M2 12.5h2.5M19.5 12.5H22"/>',
+    // bomba con la mecha encendida
+    boom: '<circle cx="10" cy="14" r="6.5"/><path d="M14.6 9.4l2-2"/><path d="M15.4 6.4l1.9 1.9"/><path d="M7.2 12.2a3 3 0 0 1 2.6-1.9"/><path class="ac" d="M19.5 4.5l1.8-1.8M19.8 7.2h2.5M17.2 3.6V1.5"/>',
+    // parar
+    stop: '<rect class="acf" x="6" y="6" width="12" height="12" rx="2.5"/>'
+  };
   $('#pads').innerHTML = Sound.PADS.map(p =>
-    `<button type="button" class="pad${p.stop ? ' stop' : ''}" data-pad="${p.key}" title="${esc(p.stop ? 'Corta todos los sonidos' : p.label)} · tecla ${p.key}"><kbd>${p.key}</kbd><span aria-hidden="true">${p.icon}</span><b>${esc(p.label)}</b></button>`).join('');
+    `<button type="button" class="pad${p.stop ? ' stop' : ''}" data-pad="${p.key}" title="${esc(p.stop ? 'Corta todos los sonidos' : p.label)} · tecla ${p.key}"><kbd>${p.key}</kbd><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${PAD_ICONS[p.icon] || ''}</svg><b>${esc(p.label)}</b></button>`).join('');
   function playPad(key) {
     if (!Sound.pad(key)) return;
     const b = $(`#pads [data-pad="${key}"]`);
