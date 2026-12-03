@@ -20,9 +20,14 @@ const Caja = (() => {
   const PW = 300, PH = 112;             // papelito
   const PS = .62;                       // escala de los papeles dentro de la caja
   const BED = 100;                      // a qué profundidad, bajo el borde, está la cama de papel arrugado
-  const OPEN = 38;                      // cuánto se abren las solapas hacia fuera (grados); la de delante
-                                        // se abre más (FRONT): casi de canto, así no tapa la boca ni el rótulo
-  const FRONT = -62;
+  // Cuánto se abren las solapas hacia fuera (grados). OJO: ninguna puede quedarse DE CANTO (con su plano
+  // pasando por el ojo) en reposo, ni con el vaivén (±5°) ni en los sitios a los que va la caja: Chrome
+  // con la tarjeta gráfica pinta entonces la solapa estirada como un bloque marrón hasta el borde de la
+  // pantalla. De canto quedan más o menos a: izquierda -41/-57, derecha -25/-40, fondo -57/-65 y
+  // delante -52/-58 (al cerrarse/abrirse pasan por ahí un instante, eso no se puede evitar).
+  const OPEN = 38;                      // izquierda y fondo: se ve su cara de dentro
+  const RIGHT = -12;                    // derecha: casi de pie (nunca cruza la zona de canto, tampoco al abrir/cerrar)
+  const FRONT = -66;                    // delante: pasada del canto, en una tira fina que no tapa la boca ni el rótulo
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -41,7 +46,7 @@ const Caja = (() => {
   // `open` = abiertas hacia fuera; `shut` = cerradas (las de delante y detrás quedan encima de las otras)
   const FLAPS = {
     izq:    { w: BD, at: [-BW / 2, -BH / 2, 0], ry: 90, open: OPEN,  shut: -90, ext: 'b' },
-    dcha:   { w: BD, at: [BW / 2, -BH / 2, 0],  ry: 90, open: -OPEN, shut: 90,  ext: 'a' },
+    dcha:   { w: BD, at: [BW / 2, -BH / 2, 0],  ry: 90, open: RIGHT, shut: 90,  ext: 'a' },
     fondo:  { w: BW, at: [0, -BH / 2, -BD / 2], ry: 0,  open: OPEN,  shut: -87, ext: 'b' },
     frente: { w: BW, at: [0, -BH / 2, BD / 2],  ry: 0,  open: FRONT, shut: 87,  ext: 'a' }
   };
