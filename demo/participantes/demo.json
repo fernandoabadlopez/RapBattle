@@ -2,131 +2,131 @@
  "_nota": "Datos de DEMO: 32 raperos inventados con fotos de stock de Pexels. Los carga el boton 'Cargar demo' del editor. No son participantes reales.",
  "participantes": [
   {
-   "nombre": "KRONO",
+   "aka": "KRONO",
    "foto": "01-krono.jpg"
   },
   {
-   "nombre": "LA ZETA",
+   "aka": "LA ZETA",
    "foto": "02-la-zeta.jpg"
   },
   {
-   "nombre": "DRAKO",
+   "aka": "DRAKO",
    "foto": "03-drako.jpg"
   },
   {
-   "nombre": "VÉRTIGO",
+   "aka": "VÉRTIGO",
    "foto": "04-vertigo.jpg"
   },
   {
-   "nombre": "KAOS",
+   "aka": "KAOS",
    "foto": "05-kaos.jpg"
   },
   {
-   "nombre": "BRASA",
+   "aka": "BRASA",
    "foto": "06-brasa.jpg"
   },
   {
-   "nombre": "FARO",
+   "aka": "FARO",
    "foto": "07-faro.jpg"
   },
   {
-   "nombre": "BRUTO",
+   "aka": "BRUTO",
    "foto": "08-bruto.jpg"
   },
   {
-   "nombre": "CÍCLOPE",
+   "aka": "CÍCLOPE",
    "foto": "09-ciclope.jpg"
   },
   {
-   "nombre": "MAREA",
+   "aka": "MAREA",
    "foto": "10-marea.jpg"
   },
   {
-   "nombre": "LINCE",
+   "aka": "LINCE",
    "foto": "11-lince.jpg"
   },
   {
-   "nombre": "ECO",
+   "aka": "ECO",
    "foto": "12-eco.jpg"
   },
   {
-   "nombre": "NEÓN",
+   "aka": "NEÓN",
    "foto": "13-neon.jpg"
   },
   {
-   "nombre": "NÓMADA",
+   "aka": "NÓMADA",
    "foto": "14-nomada.jpg"
   },
   {
-   "nombre": "GRIETA",
+   "aka": "GRIETA",
    "foto": "15-grieta.jpg"
   },
   {
-   "nombre": "MIURA",
+   "aka": "MIURA",
    "foto": "16-miura.jpg"
   },
   {
-   "nombre": "RONIN",
+   "aka": "RONIN",
    "foto": "17-ronin.jpg"
   },
   {
-   "nombre": "TINTA",
+   "aka": "TINTA",
    "foto": "18-tinta.jpg"
   },
   {
-   "nombre": "ÓXIDO",
+   "aka": "ÓXIDO",
    "foto": "19-oxido.jpg"
   },
   {
-   "nombre": "ZARPA",
+   "aka": "ZARPA",
    "foto": "20-zarpa.jpg"
   },
   {
-   "nombre": "PÓLVORA",
+   "aka": "PÓLVORA",
    "foto": "21-polvora.jpg"
   },
   {
-   "nombre": "CENIZA",
+   "aka": "CENIZA",
    "foto": "22-ceniza.jpg"
   },
   {
-   "nombre": "TALIÓN",
+   "aka": "TALIÓN",
    "foto": "23-talion.jpg"
   },
   {
-   "nombre": "DON MÉTRICA",
+   "aka": "DON MÉTRICA",
    "foto": "24-don-metrica.jpg"
   },
   {
-   "nombre": "SOMBRA",
+   "aka": "SOMBRA",
    "foto": "25-sombra.jpg"
   },
   {
-   "nombre": "LA FURIA",
+   "aka": "LA FURIA",
    "foto": "26-la-furia.jpg"
   },
   {
-   "nombre": "KAIRO",
+   "aka": "KAIRO",
    "foto": "27-kairo.jpg"
   },
   {
-   "nombre": "PLOMO",
+   "aka": "PLOMO",
    "foto": "28-plomo.jpg"
   },
   {
-   "nombre": "ÁSPID",
+   "aka": "ÁSPID",
    "foto": "29-aspid.jpg"
   },
   {
-   "nombre": "SIN FRENO",
+   "aka": "SIN FRENO",
    "foto": "30-sin-freno.jpg"
   },
   {
-   "nombre": "DOBLE H",
+   "aka": "DOBLE H",
    "foto": "31-doble-h.jpg"
   },
   {
-   "nombre": "VERBO",
+   "aka": "VERBO",
    "foto": "32-verbo.jpg"
   }
  ]

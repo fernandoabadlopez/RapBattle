@@ -1,0 +1,21 @@
+{
+ "_nota": "Participantes REALES de la batalla, en orden de inscripcion. Los carga el boton 'Cargar participantes' del editor. Solo se usan 'aka' (el nombre que sale en el cromo) y 'foto'; 'nombre' e 'instagram' son de consulta. FOTO: copia la imagen en participantes/fotos/ y escribe aqui el nombre del archivo, p. ej. \"foto\": \"lilcrack.jpg\" (mejor vertical, 600x800). Con \"foto\" vacio el cromo sale sin foto y se le puede poner luego desde el editor. La lista puede tener de 1 a 32 participantes: el cuadro coge el tamano en el que caben (2, 4, 8, 16 o 32) y los huecos que sobren salen como BARBERO NN.",
+ "participantes": [
+  { "aka": "EMBY",              "nombre": "Marcos Belmonte",            "instagram": "@emby.nw",             "foto": "" },
+  { "aka": "DVP",               "nombre": "David Rodriguez",            "instagram": "@akadvp",              "foto": "" },
+  { "aka": "CALFAO",            "nombre": "Fran Belenguer",             "instagram": "@b3l3ngu3r",           "foto": "" },
+  { "aka": "KUSHO",             "nombre": "Rafael Micó",                "instagram": "@kusho.vlc22",         "foto": "" },
+  { "aka": "ORTIZ",             "nombre": "Alex Ortiz Doñate",          "instagram": "@ortiz.ube",           "foto": "" },
+  { "aka": "ZERO",              "nombre": "Jose Minguez",               "instagram": "",                     "foto": "" },
+  { "aka": "GUIVERNO",          "nombre": "Guillermo Fernández Villar", "instagram": "@guillefernandeez__",  "foto": "" },
+  { "aka": "SANTO",             "nombre": "Nahuel Gutiérrez",           "instagram": "@santooficial__",      "foto": "" },
+  { "aka": "GOTA",              "nombre": "Daniel Marin",               "instagram": "@aka_gotaa",           "foto": "" },
+  { "aka": "TONARDO",           "nombre": "Toni Fortea",                "instagram": "@tonii.forteaa",       "foto": "" },
+  { "aka": "DASICK",            "nombre": "Cristian Dasi",              "instagram": "",                     "foto": "" },
+  { "aka": "DUSOP",             "nombre": "Daniel Peris Gimenez",       "instagram": "",                     "foto": "" },
+  { "aka": "JP",                "nombre": "John Puiu",                  "instagram": "@aka.jp1",             "foto": "" },
+  { "aka": "RUMMY295",          "nombre": "Robert Gabriel",             "instagram": "@roobeert295",         "foto": "" },
+  { "aka": "EL TITAN ASPRILLA", "nombre": "Jhojan Viveros",             "instagram": "@jd2004",              "foto": "" },
+  { "aka": "LILCRACK",          "nombre": "John Arciniegas",            "instagram": "@lilcrackbp",          "foto": "" }
+ ]
+}

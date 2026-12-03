@@ -68,13 +68,14 @@
         <div class="panel-head">
           <h2>Participantes <span id="pCount"></span></h2>
           <div class="tools">
+            <button class="btn small primary" id="loadReal" title="Pone los inscritos de la batalla (lista en participantes/participantes.json, fotos en participantes/fotos/)">Cargar participantes</button>
             <label class="btn small" for="bulkFiles">Cargar varios cromos</label>
             <input type="file" id="bulkFiles" accept="image/*" multiple hidden>
             <button class="btn small" id="shuffle">Sorteo aleatorio</button>
             <button class="btn small" id="loadDemo" title="Rellena el cuadro con 32 raperos de ejemplo (fotos de stock y nombres inventados)">Cargar demo</button>
           </div>
         </div>
-        <p class="help">Arrastra una imagen sobre cada participante o haz clic en su miniatura. Las flechas cambian el orden del cuadro. Con "Cargar varios" se rellenan en orden los huecos vacíos y el nombre sale del archivo.</p>
+        <p class="help"><b>Cargar participantes</b> pone los inscritos de la batalla (lista en participantes/participantes.json). Arrastra una imagen sobre cada participante o haz clic en su miniatura. Las flechas cambian el orden del cuadro. Con "Cargar varios" se rellenan en orden los huecos vacíos y el nombre sale del archivo.</p>
         <div id="pGrid"></div>
       </section>
 

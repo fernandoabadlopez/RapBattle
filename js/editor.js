@@ -234,34 +234,62 @@
     toast(files.length ? `${placed} cromos cargados · ${files.length} no cabían (no quedan huecos)` : `${placed} cromos cargados`);
   });
 
-  /* Demo: rellena el cuadro con 32 raperos de ejemplo (fotos de stock y nombres inventados, en
-     demo/participantes/) para enseñar la pantalla llena. Solo cambia los participantes y borra los
-     resultados; los textos y ajustes del torneo se quedan como estén. */
-  $('#loadDemo').addEventListener('click', async () => {
-    const aviso = [
-      'Esto sustituye a los participantes actuales por 32 raperos de ejemplo (fotos de stock y nombres inventados) y borra los resultados. Los textos y ajustes del torneo no cambian.',
-      'Si quieres conservar lo que hay ahora, cancela y pulsa antes "Exportar copia".',
-      '¿Cargar la demo?'
-    ].join(String.fromCharCode(10, 10));
-    if (!confirm(aviso)) return;
+  /* Listas de participantes en JSON: la de la batalla (participantes/participantes.json) y la demo
+     (demo/participantes/demo.json: 32 raperos inventados con fotos de stock, para enseñar la pantalla
+     llena). Cada entrada es { aka, foto }: "foto" es el nombre del archivo dentro de la carpeta de la
+     lista (vacío = sin foto). Cargar una lista solo cambia los participantes y borra los resultados;
+     los textos y ajustes del torneo se quedan como estén. El cuadro coge el primer tamaño en el que
+     cabe la lista y los huecos que sobren salen como BARBERO NN. */
+  async function loadList({ url, fotos, aviso, hecho }) {
+    const copia = 'Si quieres conservar lo que hay ahora, cancela y pulsa antes "Exportar copia".';
+    // la pregunta (última línea del aviso) va al final, después del consejo de la copia
+    if (!confirm(aviso.slice(0, -1).concat(copia, aviso.slice(-1)).join(String.fromCharCode(10, 10)))) return;
+    let lista;
     try {
-      const r = await fetch('demo/participantes/demo.json', { cache: 'no-store' });
+      const r = await fetch(url, { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
-      const lista = (await r.json()).participantes;
-      if (!Array.isArray(lista) || !CB.SIZES.includes(lista.length)) throw new Error('lista');
-      CB.setSize(state, lista.length);
-      state.participants = lista.map(p => ({ id: CB.uid(), name: String(p.nombre).toUpperCase(), img: 'demo/participantes/' + p.foto }));
-      state.reserve = [];   // los participantes de antes no se guardan en la reserva
-      state.results = {};
-      state.show = null; state.vs = null; state.vsTurn = null;
-      renderAll();
-      commit({ now: true });
-      toast('Demo cargada: ' + lista.length + ' participantes');
+      lista = (await r.json()).participantes;
     } catch (e) {
       console.error(e);
-      toast('No se pudo cargar la demo');
+      toast('No se pudo leer ' + url);
+      return;
     }
-  });
+    const size = Array.isArray(lista) && lista.length ? CB.SIZES.find(n => n >= lista.length) : null;
+    if (!size) { toast('La lista tiene que tener entre 1 y 32 participantes'); return; }
+    // una foto puesta a mano en el editor se conserva si la lista no trae foto para ese AKA
+    const antes = new Map(state.participants.concat(state.reserve || []).filter(p => p.img).map(p => [p.name, p.img]));
+    state.participants = lista.map((p, i) => {
+      const name = String(p.aka || '').trim().toUpperCase().slice(0, 28) || CB.defaultName(i);
+      return { id: CB.uid(), name, img: p.foto ? fotos + p.foto : antes.get(name) || null };
+    });
+    state.reserve = [];   // los participantes de antes no se guardan en la reserva
+    CB.setSize(state, size);   // rellena los huecos que falten y borra los resultados
+    state.show = null; state.vs = null; state.vsTurn = null;
+    renderAll();
+    commit({ now: true });
+    toast(hecho + ': ' + lista.length + ' participantes');
+  }
+
+  $('#loadReal').addEventListener('click', () => loadList({
+    url: 'participantes/participantes.json',
+    fotos: 'participantes/fotos/',
+    aviso: [
+      'Esto sustituye a los participantes actuales por los inscritos de la batalla (participantes/participantes.json) y borra los resultados. Los textos y ajustes del torneo no cambian.',
+      'Las fotos que hayas puesto desde el editor se conservan si el AKA coincide y el JSON no trae otra.',
+      '¿Cargar los participantes?'
+    ],
+    hecho: 'Inscritos cargados'
+  }));
+
+  $('#loadDemo').addEventListener('click', () => loadList({
+    url: 'demo/participantes/demo.json',
+    fotos: 'demo/participantes/',
+    aviso: [
+      'Esto sustituye a los participantes actuales por 32 raperos de ejemplo (fotos de stock y nombres inventados) y borra los resultados. Los textos y ajustes del torneo no cambian.',
+      '¿Cargar la demo?'
+    ],
+    hecho: 'Demo cargada'
+  }));
 
   $('#shuffle').addEventListener('click', () => {
     if (!confirmReset('¿Hacer un sorteo aleatorio del cuadro?')) return;

@@ -1,0 +1,13 @@
+FOTOS DE LOS PARTICIPANTES
+==========================
+
+Aqui van las fotos de los participantes reales. Para que salgan en su cromo:
+
+1. Copia la foto en esta carpeta (mejor vertical, unos 600x800; jpg o png).
+2. En participantes/participantes.json, pon el nombre del archivo en el campo "foto"
+   de ese participante, por ejemplo:  "foto": "lilcrack.jpg"
+3. En el editor, pulsa "Cargar participantes".
+
+Tambien se puede poner la foto directamente en el editor (arrastrandola sobre el cromo).
+Si luego se vuelve a pulsar "Cargar participantes", esas fotos se conservan siempre
+que el participante no tenga "foto" en el JSON y su AKA no haya cambiado.
