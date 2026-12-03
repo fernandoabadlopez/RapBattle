@@ -1,7 +1,8 @@
 /* Sonidos de la pantalla.
 
    QUÉ SUENA: grabaciones reales de dominio público (carpeta sonidos/, ver sonidos/CREDITOS.txt):
-   celo, tijera, papel rasgado, espray, golpe, scratch, campana, bocina y público. Si un archivo
+   celo, tijera, papel rasgado, espray, golpe, scratch, campana, bocina, público y, para el sorteo,
+   la caja de cartón y los papelitos. Si un archivo
    no carga, suena en su lugar el sonido sintetizado de antes, así que nunca se queda mudo por eso.
 
    PARA QUE SUENE SIEMPRE: el navegador no deja sonar a una página hasta que alguien hace clic en
@@ -31,7 +32,10 @@ const Sound = (() => {
     disparo: 'pad-disparo.wav', cargar: 'pad-cargar.wav',
     ohh: 'pad-ohh.wav', abucheo: 'pad-abucheo.wav',
     rewind: 'pad-rewind.wav', sirena: 'pad-sirena.wav',
-    explosion: 'pad-explosion.wav', bajo: 'pad-bajo.wav'
+    explosion: 'pad-explosion.wav', bajo: 'pad-bajo.wav',
+    // sorteo: la caja de cartón y los papelitos
+    cajaGolpe: 'caja-golpe.wav', solapa: 'caja-solapa.wav', cajaAgitar: 'caja-agitar.wav',
+    papelVuelo: 'papel-vuelo.wav', papelGolpe: 'papel-golpe.wav'
   };
   const buffers = {};
   // se descodifican al cargar la página, sin necesitar el audio desbloqueado
@@ -250,6 +254,18 @@ const Sound = (() => {
     horn() { sample('bocina', { gain: .8 }); },
     crowd() { sample('publico', { gain: .6 }); },
 
+    /* --- sorteo (js/sorteo.js) --- */
+    // la caja de cartón cae al suelo (o se deja de golpe tras agitarla)
+    boxDrop() { sample('cajaGolpe', { gain: .95, rate: rnd(.95, 1.05) }) || synthThud(.8); },
+    // una solapa de la caja que se abre o se cierra
+    flap() { sample('solapa', { gain: .75, rate: rnd(.9, 1.15) }) || synthSnip(); },
+    // agitar la caja cerrada con los papeles dentro
+    boxShake() { sample('cajaAgitar', { gain: .95 }) || synthWhoosh(); },
+    // un papelito que vuela (entra en la caja o sale hacia su cruce)
+    paperFly() { sample('papelVuelo', { gain: .4, rate: rnd(.9, 1.25) }) || synthWhoosh(); },
+    // el papel llega a su sitio del cuadro
+    paperSlap() { sample('papelGolpe', { gain: .7, rate: rnd(.92, 1.1) }) || synthSnip(); },
+
     /* --- solo de la botonera de ambiente --- */
     // tres disparos seguidos de pistola (el mismo tiro, con un pelín de variación)
     shots() { [0, .15, .31].forEach(at => sample('disparo', { gain: .9, rate: rnd(.96, 1.05), at })); },
@@ -339,7 +355,7 @@ const Sound = (() => {
     set enabled(v) { enabled = !!v; },
     get enabled() { return enabled; },
     get unlocked() { return running(); },
-    get loaded() { return Object.keys(buffers).length; }   // cuántas muestras hay cargadas (de 22)
+    get loaded() { return Object.keys(buffers).length; }   // cuántas muestras hay cargadas (de 27)
   };
   for (const name of Object.keys(PLAY)) api[name] = (...args) => fire(name, args);
   return api;

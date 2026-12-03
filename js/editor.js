@@ -291,18 +291,47 @@
     hecho: 'Demo cargada'
   }));
 
+  /* Sorteo en dos pasos, para hacerlo delante del público:
+       1) "Sorteo" saca en la pantalla una caja de cartón y dentro van cayendo papelitos con los nombres.
+       2) "¡Sortear!" (aquí mismo o en el mando "En pantalla") baraja el cuadro: en la pantalla la caja se
+          cierra, se agita y va sacando los papeles, que forman los cruces con cada cromo.
+     "Quitar" (o "Cuadro" en Shows) quita la caja sin sortear y el cuadro queda como estaba. */
   $('#shuffle').addEventListener('click', () => {
-    if (!confirmReset('¿Hacer un sorteo aleatorio del cuadro?')) return;
+    if (state.draw) { doDraw(); return; }
+    if (hasResults() && !confirm('¿Sacar la caja del sorteo?' + String.fromCharCode(10, 10) + 'Al sortear se hace un cuadro nuevo y se borrarán los resultados ya marcados.')) return;
+    state.show = null;
+    state.vs = null;
+    state.vsTurn = null;
+    state.draw = true;
+    renderScenes(); renderRounds();
+    commit({ now: true });
+    toast('Caja en pantalla: pulsa ¡Sortear! cuando quieras');
+  });
+  function doDraw() {
     const P = state.participants;
     for (let i = P.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [P[i], P[j]] = [P[j], P[i]];
     }
     resetBracket();
+    state.draw = false;
+    state.drawn = CB.uid();   // la pantalla anima este sorteo (y solo este)
     renderParticipants(); renderRounds();
+    commit({ event: { draw: state.drawn, size: state.size } });
+    toast('¡Sorteo hecho!');
+  }
+  function cancelDraw() {
+    if (!state.draw) return;
+    state.draw = false;
+    renderScenes(); renderRounds();
     commit({ now: true });
-    toast('Sorteo hecho');
-  });
+  }
+  // el botón de Participantes hace de "¡Sortear!" mientras la caja está en pantalla
+  function renderShuffle() {
+    const b = $('#shuffle');
+    b.textContent = state.draw ? '¡Sortear!' : 'Sorteo';
+    b.classList.toggle('primary', !!state.draw);
+  }
 
   /* ---------- Escenas: el cuadro o el show de un artista ---------- */
   const BRACKET_ICON = `<svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -325,16 +354,18 @@
     state.show = id;
     state.vs = null;
     state.vsTurn = null;
+    state.draw = false;   // (si estaba la caja del sorteo, se quita sin sortear)
     renderScenes();
     renderRounds();
     commit({ now: true });
   });
   // marcar un ganador (o repetir su efecto) devuelve la pantalla al cuadro: el efecto se ve ahí
   function backToBracket() {
-    if (!state.show && !state.vs) return;
+    if (!state.show && !state.vs && !state.draw) return;
     state.show = null;
     state.vs = null;
     state.vsTurn = null;
+    state.draw = false;
     renderScenes();
   }
 
@@ -433,16 +464,23 @@
         <p class="now-keys">Flechas <b>←</b> <b>→</b> dan el turno · <b>↓</b> lo quita</p>`;
     } else if (sc && sc.kind === 'show') {
       html = `<p class="now-idle">Show de <b>${esc(sc.show.name)}</b>. Pulsa <b>Cuadro</b> para volver al torneo.</p>`;
+    } else if (sc && sc.kind === 'draw') {
+      html = `<div class="now-head"><b>Sorteo</b><button type="button" data-draw-cancel title="Quita la caja de la pantalla sin sortear: el cuadro se queda como estaba">Quitar</button></div>
+        <p class="now-idle">La caja está en pantalla con los <b>${state.participants.length}</b> papeles dentro. Al pulsar, se cierra, se agita y salen los cruces.</p>
+        <button type="button" class="sortear" data-draw>¡Sortear!</button>`;
     } else {
       html = `<p class="now-idle">El <b>cuadro</b> del torneo. Para sacar a dos raperos cara a cara, pulsa <b>Presentar batalla</b> en su cruce.</p>`;
     }
     $('#now').innerHTML = html;
+    renderShuffle();
   }
 
   // los botones de un cruce funcionan igual en la lista de cruces y en el mando "En pantalla"
   $('#rounds').addEventListener('click', onMatchClick);
   $('#now').addEventListener('click', onMatchClick);
   function onMatchClick(e) {
+    if (e.target.closest('[data-draw]')) { doDraw(); return; }
+    if (e.target.closest('[data-draw-cancel]')) { cancelDraw(); return; }
     const g = e.target.closest('.gana');
     if (g) {
       const r = +g.dataset.r, m = +g.dataset.m, w = +g.dataset.w;
@@ -461,6 +499,7 @@
       state.vs = onAir ? null : key;
       state.vsTurn = null;
       state.show = null;
+      state.draw = false;
       renderScenes();
       renderRounds();
       commit({ now: true });

@@ -39,6 +39,16 @@ pad-bajo.wav               bass drop                          reathance         
 (la bocina y la campana de la botonera son bocina.wav y campana.wav; la ovación, publico.wav,
  ya no está en la botonera: suena sola al coronar al campeón)
 
+Sorteo (la caja de cartón y los papelitos, js/sorteo.js), también de Freesound y Creative Commons 0:
+caja-golpe.wav             Cardboard Box Drop.wav             VSokorelos        https://freesound.org/s/346169/
+                           (la caja cae al suelo y el golpe al dejarla tras agitarla; tramo de 0,9 s desde el 0,48)
+caja-solapa.wav            open-cardboard-box-compartment.wav newagesoup        https://freesound.org/people/newagesoup/sounds/364740/
+caja-agitar.wav            hollow-box-shaking.wav             sprokitt66        https://freesound.org/s/685968/
+                           (tramo de 2,4 s desde el segundo 0,45)
+papel-vuelo.wav            PaperSlide.wav                     eyesonlegs        https://freesound.org/s/464302/
+papel-golpe.wav            Newspaper_9.wav                    waterboy920       https://freesound.org/s/67040/
+(originales en originales/caja-*.mp3 y originales/papel-*.mp3)
+
 Aportado por el organizador (no viene de Freesound):
 scratch-dj.wav             vjgalaxy-dj-scratch-02-564813.mp3  VJGalaxy          (por el nombre del archivo parece de Pixabay; licencia sin verificar)
 

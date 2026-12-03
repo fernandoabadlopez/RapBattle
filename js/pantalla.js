@@ -246,7 +246,8 @@
   }
 
   function slotHTML(st, g, key, opts) {
-    const { p, status } = slotState(st, g.r, g.s);
+    // blank: durante el sorteo, la primera ronda sale boca abajo y sin nombres hasta que llega su papel
+    const { p, status } = opts.blank && g.r === 0 ? { p: null, status: '' } : slotState(st, g.r, g.s);
     const cls = ['slot', g.mode, g.side];
     if (status) cls.push(status);
     if (!p) cls.push('tbd');
@@ -1365,34 +1366,153 @@
     await wait(700);
   }
 
-  // Pone en pantalla la escena que diga el estado: un show, la presentación de una batalla o el cuadro
+  // Pone en pantalla la escena que diga el estado: un show, la presentación de una batalla, la caja del
+  // sorteo o el cuadro
   async function applyScene(st, { instant = false } = {}) {
     const next = CB.scene(st);
     const id = next ? next.key : null;
     if (id === sceneId) return;
-    const vs = !!next && next.kind === 'vs';
+    const kind = next ? next.kind : null;
+    const fromDraw = sceneId === 'draw';
     let entered = null;
     const swap = () => {
       sceneId = id;   // se apunta al cambiar de verdad: si la cortinilla fallara, el siguiente aviso lo reintenta
-      sceneShow = next && next.kind === 'show' ? next.show : null;
-      stage.classList.toggle('en-show', !!next);
-      if (vs) {
+      sceneShow = kind === 'show' ? next.show : null;
+      // la caja del sorteo no tapa el cartel entero: el título y la cinta se quedan detrás
+      stage.classList.toggle('en-show', !!next && kind !== 'draw');
+      stage.classList.toggle('en-sorteo', kind === 'draw');
+      if (kind !== 'draw') Caja.hide();
+      if (kind === 'vs') {
         buildVs(st, next);
         if (!instant) entered = enterVs();
-      } else if (next) {
+      } else if (kind === 'show') {
         buildShow(next.show);
         if (!instant) entered = enterShow();
       } else {
         showEl.hidden = true;
         showEl.innerHTML = '';
-        // el cuadro vuelve a aparecer mientras se retira la cortinilla
-        if (!instant) poster.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }],
-          { duration: 520, delay: 120, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
+        if (kind === 'draw') {
+          drawBuilt = buildDraw(st, instant);
+          if (!instant) entered = enterDraw(st);
+        } else if (!instant && !fromDraw) {
+          // el cuadro vuelve a aparecer mientras se retira la cortinilla
+          poster.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }],
+            { duration: 520, delay: 120, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
+        }
       }
     };
     if (instant) { swap(); return; }
-    await wipe(swap, vs ? 'papel' : '');
+    // la caja cae sobre el cuadro, sin cortinilla…
+    if (kind === 'draw' && !sceneId) { swap(); await entered; return; }
+    // …y si se quita sin sortear, se va por abajo y el cuadro vuelve a su sitio
+    if (!next && fromDraw) { await Caja.leave(); swap(); return; }
+    await wipe(swap, kind === 'vs' ? 'papel' : '');
     if (entered) await entered;
+  }
+
+  /* ---------- Sorteo: la caja de cartón (js/sorteo.js) ----------
+     Con "Sorteo" en el editor, el cuadro se aparta y cae una caja de cartón; dentro van cayendo
+     papelitos con el nombre de cada participante escrito a boli. Con "¡Sortear!" la caja se cierra,
+     se agita y, ya con el cuadro detrás (la primera ronda boca abajo y sin nombres), saca los papeles
+     de dos en dos, un cruce cada vez: cada papel vuela a su hueco y el cromo se da la vuelta. */
+  const drawEl = $('#sorteo');
+  const DRAW_AT = { x: 960, y: 600, s: 1 };   // la caja, en grande, esperando el sorteo
+  // mientras se sortea, algo más pequeña para que se vea el cuadro alrededor (con 2, encima del campeón)
+  const drawSpot = size => size === 2 ? { x: 960, y: 650, s: .56 } : { x: 960, y: 615, s: .84 };
+  let drawBuilt = Promise.resolve();
+
+  // Saca la caja: ya llena (al recargar o con la ventana oculta) o vacía y escondida, para enterDraw
+  function buildDraw(st, instant) {
+    return Caja.show(drawEl, st.participants, { at: DRAW_AT, filled: instant, hidden: !instant, fecha: st.info.ml || '' });
+  }
+  // Entrada: el cuadro se aparta, la caja cae (temblor y polvo de cartón) y se llena de papeles
+  async function enterDraw(st) {
+    await drawBuilt;
+    await wait(380);
+    if (sceneId !== 'draw') return;
+    await Caja.dropIn(() => {
+      shake(10, 380);
+      fragments(Caja.bottomEdge(28), .9, 36, ['#b98a52', '#c99d66', '#8e6539', '#d9cfbb']);
+    });
+    await wait(150);
+    await Caja.fill(st.participants);
+  }
+  // Si cambian los participantes con la caja en pantalla, los papeles de dentro se cambian (sin animación)
+  function syncDraw(st) {
+    if (sceneId === 'draw' && !Caja.holds(st.participants)) drawBuilt = buildDraw(st, true);
+  }
+
+  // dónde aterriza el papel de un hueco: encima de su fila (o de su carta) y de su ancho
+  function slotTarget(key) {
+    const g = geo.slots[key];
+    if (g.mode === 'compact') return { x: g.x + g.w / 2, y: g.y + g.h / 2, w: g.w * .96 };
+    return { x: g.card.x + g.card.w / 2, y: g.card.y + g.card.h / 2, w: Math.min(g.card.w * 1.25, 300) };
+  }
+  // El papel llega a su hueco: el participante entra boca abajo y su carta se da la vuelta mientras el papel se va
+  async function land(st, key, id) {
+    const g = geo.slots[key];
+    const old = slotsEl.querySelector(`[data-key="${key}"]`);
+    if (!g || !old) { Caja.drop(id); return; }
+    Sound.paperSlap();
+    const tmp = document.createElement('div');
+    tmp.innerHTML = slotHTML(st, g, key, { faceDown: key });
+    const slot = tmp.firstElementChild;
+    old.replaceWith(slot);
+    fitNames(slot.querySelectorAll(':scope > .name, :scope > .plate'));
+    slot.animate([{ transform: 'scale(1.07)' }, { transform: 'none' }], { duration: 280, easing: 'ease-out' });
+    setTimeout(() => Caja.drop(id), 110);
+    await flip(key);
+  }
+
+  // "¡Sortear!": la caja se cierra, se agita y va formando el cuadro de la primera ronda
+  async function playDraw(st) {
+    await drawBuilt;
+    // si la caja no estaba en pantalla (o tiene otros papeles), aparece ya llena
+    if (sceneId !== 'draw' || !Caja.holds(st.participants)) {
+      showEl.hidden = true;
+      showEl.innerHTML = '';
+      stage.classList.remove('en-show');
+      stage.classList.add('en-sorteo');
+      sceneId = 'draw';
+      sceneShow = null;
+      await (drawBuilt = buildDraw(st, true));
+      await wait(600);
+    }
+    try {
+      await Caja.close();
+      await wait(160);
+      await Caja.shake(() => shake(8, 320));
+      await wait(260);
+      // detrás aparece el cuadro, con la primera ronda boca abajo, y la caja se hace a un lado (más pequeña)
+      render(st, { blank: true });
+      stage.classList.remove('en-sorteo');
+      await Caja.moveTo(drawSpot(st.size), 750);
+      await Caja.open();
+      await wait(220);
+      // un cruce cada vez (sus dos papeles a la vez), alternando el lado izquierdo y el derecho;
+      // los primeros se enseñan con calma y luego coge ritmo
+      const n = st.size >> 1, half = Math.max(1, n >> 1), order = [];
+      for (let i = 0; i < half; i++) { order.push(i); if (half + i < n) order.push(half + i); }
+      const landings = [];
+      for (let i = 0; i < order.length; i++) {
+        const m = order[i];
+        const gap = Math.max(st.size > 16 ? 520 : 650, 1400 - i * 140);
+        const hold = clamp(gap - 480, 140, 750);
+        for (const j of [0, 1]) {
+          const s = 2 * m + j, key = '0-' + s, p = st.participants[s];
+          if (!p) continue;
+          landings.push(Caja.drawOut(p.id, slotTarget(key), j ? 1 : -1, { hold }).then(() => land(st, key, p.id)));
+        }
+        await wait(gap);
+      }
+      await Promise.all(landings);
+      await wait(700);
+      await Caja.leave();
+    } finally {
+      Caja.hide();
+      stage.classList.remove('en-sorteo');
+      sceneId = null;
+    }
   }
 
   /* ---------- Cámara: acercarse a un cruce ----------
@@ -1498,10 +1618,26 @@
     // Con la ventana oculta (minimizada, tapada del todo o en otra pestaña) el navegador no pinta y
     // las animaciones se quedarían esperando a que alguien la mire: se deja ya el resultado, sin efectos
     const hidden = document.hidden;
+    // "¡Sortear!": la caja forma el cuadro (si el sorteo sigue siendo el último y no hay nada marcado aún)
+    const drawn = !!ev && !!ev.draw && st.drawn === ev.draw && st.size === ev.size &&
+      !Object.keys(st.results).length && !CB.scene(st);
+    if (drawn && !hidden) {
+      try {
+        await playDraw(st);
+      } catch (e) {
+        console.error(e);
+        fx.innerHTML = '';
+      }
+      const fresh = await CB.load();
+      if (!queue.some(q => q.event)) { render(fresh); titleCheck(fresh); }
+      return;
+    }
     // primero la escena (show ↔ cuadro); el efecto de un ganador solo se ve con el cuadro en pantalla
     try { await applyScene(st, { instant: hidden }); } catch (e) { console.error(e); }
     // y, si hay una batalla presentada, quién tiene el turno
     try { await applyTurn(st, { instant: hidden }); } catch (e) { console.error(e); }
+    // con la caja del sorteo en pantalla, que lleve dentro a los participantes de ahora
+    try { syncDraw(st); } catch (e) { console.error(e); }
     if (valid && !sceneId && !hidden) {
       try {
         await playEvent(st, ev);
@@ -1537,6 +1673,7 @@
     await document.fonts.load("400 26px 'Inter Tight'");   // firma
     await document.fonts.load("800 62px Archivo");
     await document.fonts.load("160px 'Cartel'");   // título
+    await document.fonts.load("60px 'Boli'");      // papelitos del sorteo
   } catch (e) { /* sin fuentes */ }
   // cada paso por separado: si uno falla, los demás (y los avisos del editor) siguen funcionando
   const st0 = await CB.load();

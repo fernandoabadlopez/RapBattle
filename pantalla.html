@@ -6,6 +6,7 @@
   <title>Cruce · Pantalla</title>
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/pantalla.css">
+  <link rel="stylesheet" href="css/sorteo.css">
 </head>
 <body>
   <!-- Filtros de la presentación de batalla (el tachón del eliminado ya no usa filtros) -->
@@ -39,6 +40,8 @@
     </div>
     <!-- Escena de show (un artista entre batallas): tapa el cuadro. La monta pantalla.js -->
     <div id="show" hidden></div>
+    <!-- Sorteo: la caja de cartón con los papelitos (js/sorteo.js). Va encima del cuadro, que se ve detrás -->
+    <div id="sorteo" hidden></div>
     <!-- fuera del cartel (que recorta): se estira hasta los bordes de la ventana -->
     <div class="ticker" id="ticker"><div class="track" id="tickerTrack"></div></div>
     <div id="fx"></div>
@@ -50,6 +53,7 @@
   <script src="js/cards.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/titulo.js"></script>
+  <script src="js/sorteo.js"></script>
   <script src="js/pantalla.js"></script>
 </body>
 </html>

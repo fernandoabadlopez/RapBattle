@@ -51,6 +51,8 @@ const CB = (() => {
       show: null,   // id del show que está en pantalla (null = el cuadro)
       vs: null,     // batalla que se está presentando en pantalla, como 'ronda-cruce' (null = ninguna)
       vsTurn: null, // quién rapea ahora en esa batalla: 0 = el de la izquierda, 1 = el de la derecha, null = nadie
+      draw: false,  // true = en pantalla está la caja del sorteo con los papeles dentro, esperando a sortear
+      drawn: null,  // id del último sorteo hecho (la pantalla lo usa para saber que tiene que animarlo)
       participants: Array.from({ length: 16 }, (_, i) => ({ id: uid(), name: defaultName(i), img: null })),
       results: {}
     };
@@ -72,6 +74,8 @@ const CB = (() => {
     // en pantalla solo hay una cosa a la vez: un show, una batalla presentada o el cuadro
     out.vs = !out.show && typeof s.vs === 'string' && /^\d+-\d+$/.test(s.vs) ? s.vs : null;
     out.vsTurn = out.vs && (s.vsTurn === 0 || s.vsTurn === 1) ? s.vsTurn : null;
+    out.draw = !out.show && !out.vs && s.draw === true;
+    out.drawn = typeof s.drawn === 'string' ? s.drawn : null;
     out.participants = Array.isArray(s.participants) ? s.participants.slice() : d.participants;
     resizeParticipants(out, out.size);
     out.results = s.results || {};
@@ -209,6 +213,7 @@ const CB = (() => {
        { kind: 'show', show }             → el show de un artista
        { kind: 'vs', r, m, a, b, turn }   → la presentación de una batalla (a y b son los dos participantes;
                                             turn = quién rapea ahora: 0 = a, 1 = b, null = nadie)
+       { kind: 'draw' }                   → la caja del sorteo, con un papel por participante dentro
      key identifica la escena: si cambia, la pantalla hace la transición (el turno no forma parte: cambiar
      de turno no vuelve a presentar la batalla). */
   function scene(state) {
@@ -223,6 +228,7 @@ const CB = (() => {
         if (a && b) return { kind: 'vs', key: `vs:${r}-${m}:${a.id}:${b.id}`, r, m, a, b, turn };
       }
     }
+    if (state.draw) return { kind: 'draw', key: 'draw' };
     return null;
   }
 
